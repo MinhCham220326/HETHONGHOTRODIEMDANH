@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Chỉnh Sửa Buổi Học</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+
+    <style>
+        /* GIỮ NGUYÊN CSS CŨ (từ file taolichday.html) */
+        body { font-family: 'Arial', sans-serif; margin: 0; padding: 0; background-color: #f4f6f9; color: #333; }
+         .sidebar { 
+            width: 250px; 
+            background-color: #ffffff; 
+            box-shadow: 2px 0 5px rgba(0,0,0,0.05); 
+            padding: 20px 0; 
+            flex-shrink: 0; 
+            /* Thêm từ code mới */
+            display: flex; 
+            flex-direction: column; 
+        }
+        .sidebar-header { padding: 0 20px 20px; border-bottom: 1px solid #eee; text-align: center; }
+        .sidebar-logo { width: 40px; height: 40px; border-radius: 8px; margin-bottom: 10px; }
+        .container { display: flex; min-height: 100vh; }
+        .sidebar { width: 250px; background-color: #ffffff; box-shadow: 2px 0 5px rgba(0,0,0,0.05); padding: 20px 0; flex-shrink: 0; }
+        .sidebar-header { padding: 0 20px 20px; border-bottom: 1px solid #eee; }
+        .class-title { font-size: 16px; font-weight: bold; color: #2c3e50; margin: 0; }
+        .class-code { font-size: 14px; color: #7f8c8d; margin: 0; }
+        .sidebar-nav ul { list-style: none; padding: 0; margin: 0; }
+        .sidebar-nav li a { display: flex; align-items: center; padding: 12px 20px; color: #555; text-decoration: none; font-size: 15px; transition: background-color 0.2s; }
+        .sidebar-nav li a:hover, .sidebar-nav li.active a { background-color: #e8f0fe; color: #1a73e8; border-right: 3px solid #1a73e8; }
+        .sidebar-nav li i { margin-right: 10px; width: 20px; text-align: center; }
+        .group-info, .user-info { 
+            padding: 20px; 
+            margin-top: 20px; 
+            border-top: 1px solid #eee; 
+            font-size: 14px; 
+        }
+        .user-info { margin-top: auto; } /* Đẩy xuống dưới */
+        .group-info p, .user-info p { color: #7f8c8d; margin-bottom: 10px; }
+        
+        .group-item, .user-name { 
+            font-weight: bold; 
+            background-color: #f0f3f6; 
+            padding: 10px; 
+            border-radius: 6px; 
+            color: #333; 
+        }
+        .group-info { padding: 20px; margin-top: 20px; border-top: 1px solid #eee; font-size: 14px; }
+        .group-info p { color: #7f8c8d; margin-bottom: 10px; }
+        .group-item { font-weight: bold; background-color: #f0f3f6; padding: 10px; border-radius: 6px; color: #333; }
+        .main-content { flex-grow: 1; padding: 30px; }
+        .main-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .main-header h1 { font-size: 24px; margin: 0; color: #2c3e50; }
+        .btn { padding: 8px 15px; border-radius: 6px; border: none; cursor: pointer; font-size: 14px; transition: background-color 0.2s; color: white; }
+        .btn-primary { background-color: #1a73e8; } .btn-primary:hover { background-color: #1565c0; }
+        .btn-secondary { background-color: #95a5a6; } .btn-secondary:hover { background-color: #7f8c8d; }
+        .btn i { margin-right: 5px; }
+        .form-container {
+            background-color: #ffffff;
+            padding: 25px 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; font-weight: bold; color: #555; margin-bottom: 8px; }
+        .form-control {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 14px;
+            background-color: #f9f9f9;
+            box-sizing: border-box; 
+            transition: border-color 0.2s, background-color 0.2s;
+        }
+        .form-control:focus { outline: none; border-color: #1a73e8; background-color: #fff; }
+        textarea.form-control { min-height: 100px; resize: vertical; }
+        .form-actions { text-align: right; margin-top: 30px; border-top: 1px solid #eee; padding-top: 20px; }
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        @media (max-width: 768px) {
+            .form-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <img src="{{ url_for('static', filename='img/logo/logo (2)..png') }}" alt="Logo" class="sidebar-logo" onerror="this.style.display='none'">
+                <div class="class-info">
+                    <p class="class-title">Trang Sửa Lịch Dạy</p>
+                    <p class="class-code">Hệ thống Điểm danh</p>
+                </div>
+            </div>
+            <nav class="sidebar-nav">
+                <ul>
+                    <li><a href="{{ url_for('index') }}"><i class="fas fa-home"></i> Trang chủ </a></li>
+                    <li class="active"><a href="{{ url_for('lich_day_page') }}"><i class="fas fa-calendar-alt"></i> Lịch dạy</a></li>
+                    <li><a href="{{ url_for('diemdanh.diemdanh') }}"><i class="fas fa-list-ul"></i> Điểm danh</a></li>
+                    <li><a href="{{ url_for('thong_ke_page') }}"><i class="fas fa-chart-bar"></i> Quản lý sinh viên</a></li>
+                    <li><a href="{{ url_for('profile.show_profile') }}"><i class="fas fa-user-cog"></i> Tài khoản</a></li>
+                </ul>
+            </nav>
+            <div class="group-info">
+                <p>Giảng viên</p>
+                <div class="group-item">
+                    <span>{{ gv_dang_nhap.HOTENGV | default("Chưa đăng nhập") }}</span>
+                </div>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="main-header">
+                <h1>Chỉnh sửa buổi học</h1>
+            </header>
+
+            <div class="form-container">
+                <form id="edit-schedule-form" method="POST" action="{{ url_for('lichday.update_schedule_submit', madiemdanh=buoihoc.MADIEMDANH) }}">
+                    
+                    <div class="form-group">
+                        <label for="id_gv_mh_lh">Lớp học phần</label>
+                        <select id="id_gv_mh_lh" name="id_gv_mh_lh" class="form-control" required>
+                            <option value="">-- Chọn lớp học phần --</option>
+                            {% for lop in danh_sach_lop_mh %}
+                            <option value="{{ lop.ID_GV_MH_LH }}" 
+                                    {% if lop.ID_GV_MH_LH == buoihoc.ID_GV_MH_LH %}selected{% endif %}>
+                                {{ lop.TENLOPHOC }} - {{ lop.TENMH }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="ngay-day">Ngày dạy</label>
+                            <input type="date" id="ngay-day" name="ngay_day" class="form-control" 
+                                   value="{{ buoihoc.NGAYDIEMDANH | string }}" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="ma-ca-hoc">Ca học</label>
+                            <select id="ma-ca-hoc" name="ma_ca_hoc" class="form-control" required>
+                                <option value="">-- Chọn ca học --</option>
+                                {% for ca in danh_sach_ca_hoc %}
+                                <option value="{{ ca.MACAHOC }}" 
+                                        {% if ca.MACAHOC == buoihoc.MACAHOC %}selected{% endif %}>
+                                    {{ ca.BUOIHOC }} ({{ ca.GIOBD }} - {{ ca.GIOKT }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="ma-phong-hoc">Phòng học</label>
+                        <select id="ma-phong-hoc" name="ma_phong_hoc" class="form-control" required>
+                            <option value="">-- Chọn phòng học --</option>
+                            {% for phong in danh_sach_phong_hoc %}
+                            <option value="{{ phong.MAPHONGHOC }}" 
+                                    {% if phong.MAPHONGHOC == buoihoc.MAPHONGHOC %}selected{% endif %}>
+                                {{ phong.TENPHONGHOC }} - {{ phong.DIACHI }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="ghi-chu">Ghi chú</label>
+                        <textarea id="ghi-chu" name="ghi_chu" class="form-control" placeholder="Nhập ghi chú nếu có...">{{ buoihoc.GHICHU or '' }}</textarea>
+                    </div>
+
+                    <div class="form-actions">
+                        <a href="{{ url_for('lichday.show_schedule') }}" class="btn btn-secondary" style="float: left;">
+                            <i class="fas fa-times"></i> Hủy
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save"></i> Lưu thay đổi
+                        </button>
+                    </div>
+
+                </form>
+            </div>
+        </main>
+    </div>
+</body>
+</html>

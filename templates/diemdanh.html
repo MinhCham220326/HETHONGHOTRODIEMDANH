@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Quản Lý Điểm Danh</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+
+    <style>
+
+        body { font-family: 'Arial', sans-serif; margin: 0; padding: 0; background-color: #f4f6f9; color: #333; }
+        .container { display: flex; min-height: 100vh; }
+        .sidebar-header { 
+            padding: 0 20px 20px; 
+            border-bottom: 1px solid #eee; 
+            text-align: center; 
+        }
+      
+        .sidebar-logo { 
+            width: 40px; 
+            height: 40px; 
+            border-radius: 8px; 
+            margin-bottom: 10px; 
+        }
+        .sidebar { width: 250px; background-color: #ffffff; box-shadow: 2px 0 5px rgba(0,0,0,0.05); padding: 20px 0; flex-shrink: 0; }
+        .sidebar-header { padding: 0 20px 20px; border-bottom: 1px solid #eee; }
+        .class-title { font-size: 16px; font-weight: bold; color: #2c3e50; margin: 0; }
+        .class-code { font-size: 14px; color: #7f8c8d; margin: 0; }
+        .sidebar-nav ul { list-style: none; padding: 0; margin: 0; }
+        .sidebar-nav li a { display: flex; align-items: center; padding: 12px 20px; color: #555; text-decoration: none; font-size: 15px; transition: background-color 0.2s; }
+        .sidebar-nav li a:hover, .sidebar-nav li.active a { background-color: #e8f0fe; color: #1a73e8; border-right: 3px solid #1a73e8; }
+        .sidebar-nav li i { margin-right: 10px; width: 20px; text-align: center; }
+         .group-info, .user-info { 
+            padding: 20px; 
+            margin-top: 20px; 
+            border-top: 1px solid #eee; 
+            font-size: 14px; 
+        }
+        .user-info { margin-top: auto; }
+        .group-info p, .user-info p { color: #7f8c8d; margin-bottom: 10px; }
+        
+        .group-item, .user-name { 
+            font-weight: bold; 
+            background-color: #f0f3f6; 
+            padding: 10px; 
+            border-radius: 6px; 
+            color: #333; 
+        }
+        .group-info { padding: 20px; margin-top: 20px; border-top: 1px solid #eee; font-size: 14px; }
+        .group-info p { color: #7f8c8d; margin-bottom: 10px; }
+        .group-item { font-weight: bold; background-color: #f0f3f6; padding: 10px; border-radius: 6px; color: #333; }
+        .main-content { flex-grow: 1; padding: 30px; }
+        .main-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .main-header h1 { font-size: 24px; margin: 0; color: #2c3e50; }
+        .filter-section, .actions-section { background-color: #ffffff; padding: 15px 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        #filter-form, .actions-container { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+        .filter-group, .action-group { display: flex; align-items: center; font-size: 14px; }
+        .filter-group label { font-weight: bold; color: #555; margin-right: 10px; }
+        .filter-group select, input[type="date"] { padding: 8px 12px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; background-color: #f9f9f9; cursor: pointer; }
+        .btn { padding: 8px 15px; border-radius: 6px; border: none; cursor: pointer; font-size: 14px; transition: background-color 0.2s; color: white; }
+        .btn-primary { background-color: #1a73e8; } .btn-primary:hover { background-color: #1565c0; }
+        .btn-success { background-color: #2ecc71; } .btn-success:hover { background-color: #27ae60; }
+        .btn-secondary { background-color: #95a5a6; } .btn-secondary:hover { background-color: #7f8c8d; }
+        .btn i { margin-right: 5px; }
+        .attendance-table-container { overflow-x: auto; background: #ffffff; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        .attendance-table { width: 100%; border-collapse: collapse; }
+        .attendance-table th, .attendance-table td { padding: 12px 10px; border: 1px solid #ddd; text-align: left; white-space: nowrap; }
+        .attendance-table thead th { background-color: #f2f2f2; font-weight: bold; text-align: center; }
+        .attendance-select { padding: 5px; border-radius: 4px; border: 1px solid #ccc; width: 100px; vertical-align: middle; }
+        .delete-date-btn { color: #e74c3c; cursor: pointer; margin-left: 8px; font-weight: bold; }
+        .delete-date-btn:hover { color: #c0392b; }
+        
+        /* CSS CHO Ô NHẬP LÝ DO */
+        .lydo-input {
+            padding: 5px; border-radius: 4px; border: 1px solid #ccc;
+            width: 150px; margin-left: 5px; vertical-align: middle;
+        }
+    </style>
+</head>
+
+<body data-id-gv="{{ id_gv_mh_lh_da_chon | tojson | default('null') }}">
+    <div class="container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                
+                <img src="{{ url_for('static', filename='img/logo/logo (2)..png') }}" alt="Logo" class="sidebar-logo" onerror="this.style.display='none'">
+                <div class="class-info">
+                    <p class="class-title">{{ class_info.TENLOPHOC if class_info else "Chọn lớp..." }}</p>
+                    <p class="class-code">{{ class_info.TENMH if class_info else "Môn học" }}</p>
+                </div>
+            </div>
+            <nav class="sidebar-nav">
+                <ul>
+                    <li><a href="{{ url_for('index') }}"><i class="fas fa-home"></i> Trang chủ </a></li>
+                    <li><a href="{{ url_for('lichday.show_schedule') }}"><i class="fas fa-calendar-alt"></i> Lịch dạy</a></li>
+                    <li class="active"><a href="{{ url_for('diemdanh.diemdanh') }}"><i class="fas fa-list-ul"></i> Điểm danh</a></li>
+                    <li><a href="{{ url_for('profile.show_profile') }}"><i class="fas fa-user-cog"></i> Tài khoản</a></li>
+                    <li><a href="{{ url_for('thong_ke_page') }}"><i class="fas fa-chart-bar"></i> Quản lý sinh viên</a></li>
+                </ul>
+            </nav>
+            <div class="group-info">
+                <p>Giảng viên</p>
+                <div class="group-item"><span>{{ gv_dang_nhap.HOTENGV }}</span></div>
+            </div>
+        </aside>
+        <main class="main-content">
+            <header class="main-header"><h1>Quản lý Điểm danh</h1></header>
+
+            <div class="filter-section">
+                <form id="filter-form" method="GET" action="{{ url_for('diemdanh.diemdanh') }}">
+                    <div class="filter-group">
+                        <label for="nam-hoc">Năm học:</label>
+                        <select id="nam-hoc" name="nam_hoc" onchange="this.form.submit()">
+                            <option value="">-- Tất cả --</option>
+                            {% for nam in danh_sach_nam_hoc %}<option value="{{ nam }}" {% if nam == nam_hoc_da_chon %}selected{% endif %}>{{ nam }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="hoc-ky">Học kỳ:</label>
+                        <select id="hoc-ky" name="hoc_ky" onchange="this.form.submit()">
+                            <option value="">-- Tất cả --</option>
+                            {% for hk in danh_sach_hoc_ky %}<option value="{{ hk }}" {% if hk|string == hoc_ky_da_chon|string %}selected{% endif %}>Học kỳ {{ hk }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="id_gv_mh_lh">Lớp Học Phần:</label>
+                        <select id="id_gv_mh_lh" name="id_gv_mh_lh" onchange="this.form.submit()">
+                            <option value="">-- Chọn lớp --</option>
+                            {% for lop in danh_sach_lop_mh %}<option value="{{ lop.ID_GV_MH_LH }}" {% if lop.ID_GV_MH_LH == id_gv_mh_lh_da_chon %}selected{% endif %}>{{ lop.TENLOPHOC }} - {{ lop.TENMH }}</option>{% endfor %}
+                        </select>
+                    </div>
+                </form>
+            </div>
+
+            {% if id_gv_mh_lh_da_chon %}
+            <div class="actions-section">
+                <div class="actions-container">
+                    <div class="action-group">
+                        <input type="date" id="new-attendance-date" />
+                        <button type="button" class="btn btn-primary" id="btn-add-date"><i class="fas fa-plus"></i> Thêm ngày</button>
+                    </div>
+                    <div class="action-group" style="margin-left: auto;">
+                        <button type="button" class="btn btn-success" id="btn-save-all"><i class="fas fa-save"></i> Lưu thay đổi</button>
+                        <a href="{{ url_for('soghi.show_soghi_page', id_gv_mh_lh=id_gv_mh_lh_da_chon) }}" class="btn btn-secondary" id="btn-export">
+                            <i class="fas fa-file-excel"></i> Xuất báo cáo
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="attendance-table-container">
+                <table class="attendance-table">
+                    <thead>
+                        <tr>
+                            <th>STT</th>
+                            <th>Mã sinh viên</th>
+                            <th>Họ đệm</th>
+                            <th>Tên</th>
+                            <th>Ngày sinh</th>
+                            <th>Giới tính</th>
+                            <th>Lớp</th>
+                            {% for date in attendance_dates %}
+                            <th data-date="{{ date }}">
+                                {{ date.split('-')|reverse|join('/') }}
+                                <span class="delete-date-btn" role="button">&times;</span>
+                            </th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for sv in students %}
+                        <tr>
+                            <td>{{ loop.index }}</td>
+                            <td>{{ sv.MASV }}</td>
+                            <td>{{ sv.HO_DEM }}</td>
+                            <td>{{ sv.TEN }}</td>
+                            <td>{{ sv.NGAYSINH_FORMATTED }}</td>
+                            <td>{{ sv.GIOITINH }}</td>
+                            <td>{{ sv.MALOPHOC }}</td>
+                            {% for date in attendance_dates %}
+                            {% set details = attendance_details.get(sv.MASV, {}).get(date, {}) %}
+                            {% set current_status = details.get('trangthai', 'Vắng') %}
+                            {% set current_lydo = details.get('lydo', '') %}
+                            <td>
+                                <select class="attendance-select"
+                                        data-masv="{{ sv.MASV }}"
+                                        data-date="{{ date }}"
+                                        data-original-status="{{ current_status }}"
+                                        data-original-lydo="{{ current_lydo }}">
+                                    <option value="Có mặt" {% if current_status == 'Có mặt' %}selected{% endif %}>Có mặt</option>
+                                    <option value="Vắng" {% if current_status == 'Vắng' %}selected{% endif %}>Vắng</option>
+                                </select>
+                                <input type="text" class="lydo-input"
+                                    placeholder="Lý do vắng..."
+                                    value="{{ current_lydo }}"
+                                    style="display: {% if current_status == 'Vắng' %}inline-block{% else %}none{% endif %};" />
+                            </td>
+                            {% endfor %}
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div style="padding: 50px; text-align: center; color: #7f8c8d; background: #fff; border-radius: 8px;">
+                <p><i class="fas fa-filter"></i> Vui lòng chọn Lớp Học Phần để bắt đầu.</p>
+            </div>
+            {% endif %}
+        </main>
+    </div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Lấy ID lớp học phần
+        const id_gv_mh_lh = JSON.parse(document.body.dataset.idGv || 'null');
+
+        // Hàm fetch API chung
+        async function fetchApi(url, body) {
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body)
+                });
+                const result = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(result.message || `Lỗi HTTP: ${response.status}`);
+                return result;
+            } catch (err) {
+                console.error('Lỗi API:', err);
+                alert('Thao tác thất bại: ' + err.message);
+                return null;
+            }
+        }
+
+        // Xử lý ẩn/hiện ô nhập lý do
+        function handleLydoInputVisibility(selectElement) {
+            const lydoInput = selectElement.nextElementSibling;
+            if (lydoInput && lydoInput.classList.contains('lydo-input')) {
+                lydoInput.style.display = (selectElement.value === 'Vắng') ? 'inline-block' : 'none';
+            }
+        }
+        
+        // Gắn sự kiện cho tất cả dropdown điểm danh
+        document.querySelectorAll('.attendance-select').forEach(sel => {
+            sel.addEventListener('change', () => handleLydoInputVisibility(sel));
+        });
+
+        // Thêm ngày
+        const btnAdd = document.getElementById('btn-add-date');
+        if (btnAdd) btnAdd.onclick = async () => {
+            const newDate = document.getElementById('new-attendance-date').value;
+            if (!newDate) return alert('Vui lòng chọn ngày.');
+            const res = await fetchApi('{{ url_for("diemdanh.api_add_attendance_date") }}', { id_gv_mh_lh, date: newDate });
+            if (res?.success) { alert(res.message); location.reload(); }
+        };
+
+        // Xóa ngày
+        document.querySelectorAll('.delete-date-btn').forEach(btn => {
+            btn.onclick = async e => {
+                const date = e.target.closest('th')?.dataset.date;
+                if (!date || !confirm(`Bạn có chắc muốn xóa điểm danh ngày ${date}?`)) return;
+                const res = await fetchApi('{{ url_for("diemdanh.api_delete_attendance_date") }}', { id_gv_mh_lh, date });
+                if (res?.success) { alert(res.message); location.reload(); }
+            };
+        });
+
+        // Lưu thay đổi
+        const btnSave = document.getElementById('btn-save-all');
+        if (btnSave) btnSave.onclick = async () => {
+            const updates = [];
+            document.querySelectorAll('.attendance-select').forEach(sel => {
+                const lydoInput = sel.nextElementSibling;
+                const currentStatus = sel.value;
+                const currentLydo = (currentStatus === 'Vắng') ? (lydoInput.value || null) : null;
+                const originalStatus = sel.dataset.originalStatus;
+                const originalLydo = sel.dataset.originalLydo;
+
+                if (currentStatus !== originalStatus || currentLydo !== originalLydo) {
+                    updates.push({
+                        masv: sel.dataset.masv,
+                        date: sel.dataset.date,
+                        status: currentStatus,
+                        lydo: currentLydo
+                    });
+                }
+            });
+
+            if (!updates.length) return alert('Không có thay đổi nào để lưu.');
+            
+            btnSave.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang lưu...';
+            btnSave.disabled = true;
+
+            const res = await fetchApi('{{ url_for("diemdanh.api_save_attendance") }}', { id_gv_mh_lh, updates });
+            
+            if (res?.success) {
+                alert(res.message);
+                updates.forEach(u => {
+                    const s = document.querySelector(`select[data-masv="${u.masv}"][data-date="${u.date}"]`);
+                    if (s) {
+                        s.dataset.originalStatus = u.status;
+                        s.dataset.originalLydo = u.lydo || '';
+                    }
+                });
+            }
+            
+            btnSave.innerHTML = '<i class="fas fa-save"></i> Lưu thay đổi';
+            btnSave.disabled = false;
+        };
+
+        
+    });
+    </script>
+</body>
+</html>

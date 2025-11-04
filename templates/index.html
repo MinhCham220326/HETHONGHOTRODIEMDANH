@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ thống quản lý điểm danh</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+         body {
+            background: url('static/img/bg/bg.jpg') no-repeat center center fixed;
+            background-size: cover;
+            color: #333;
+            line-height: 1.6;
+        }
+        /* Lớp phủ mờ cho background */
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(255,255,255,0.7);
+            z-index: 0;
+        }
+        .container, .top-nav, header, .dashboard, footer {
+            position: relative;
+            z-index: 1;
+        }
+       .top-nav {
+            background-color: white;
+            padding: 15px 30px;
+            display: flex;
+            align-items: center;
+            position: relative;
+            justify-content: space-between; 
+        }
+    
+        .logo-title-row {
+            display: flex;
+            align-items: center; 
+            text-align: left;
+            margin-left: 0;
+        }
+        .logo-img {
+            height: 70px;  
+            width: 70px;
+            object-fit: contain;
+            margin-right: 20px;
+        }
+        .main-title {
+            font-size: 2.2rem;
+            font-weight: bold;
+            color: red;
+            letter-spacing: 1px;
+            text-align: center;
+        }
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background-color: #2c3e50;
+            color: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        header .main-title {
+            margin-bottom: 10px;
+        }
+        
+        /* Thanh điều hướng trên cùng */
+        .top-nav {
+            background-color: white;
+            padding: 15px 30px;
+            display: flex;
+            align-items: center;
+            position: relative;
+        }
+        
+        .logo {
+            color: white;
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+        
+        .auth-buttons {
+            display: flex;
+            gap: 15px;
+            z-index: 2;
+        }
+        
+        .auth-btn {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            transition: background-color 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .auth-btn:hover {
+            background-color: #2980b9;
+        }
+        
+        .auth-btn.logout {
+            background-color: #e74c3c;
+        }
+        
+        .auth-btn.logout:hover {
+            background-color: #c0392b;
+        }
+        
+        .auth-btn.login {
+            background-color: #2ecc71;
+        }
+        
+        .auth-btn.login:hover {
+            background-color: #27ae60;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background-color: #2c3e50;
+            color: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        header h1 {
+            font-size: 2.2rem;
+            margin-bottom: 10px;
+        }
+        
+        header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+        
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+        
+        .card {
+            background-color: white;
+            border-radius: 8px;
+            padding: 25px;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 180px;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+        }
+        
+        .card-icon {
+            font-size: 2.5rem;
+            margin-bottom: 15px;
+            color: #3498db;
+        }
+        
+        .card h3 {
+            font-size: 1.3rem;
+            margin-bottom: 10px;
+            color: #2c3e50;
+        }
+        
+        .card p {
+            color: #7f8c8d;
+            font-size: 0.9rem;
+        }
+        
+        .student-stats {
+            background-color: #e8f4fc;
+            border-left: 4px solid #3498db;
+        }
+        
+        .face-recognition {
+            background-color: #e8f6ef;
+            border-left: 4px solid #2ecc71;
+        }
+        
+        .teacher-management {
+            background-color: #fef9e7;
+            border-left: 4px solid #f1c40f;
+        }
+        
+        .attendance {
+            background-color: #fdedec;
+            border-left: 4px solid #e74c3c;
+        }
+        
+        .class-management {
+            background-color: #f4ecf7;
+            border-left: 4px solid #9b59b6;
+        }
+        
+        .photo-viewer {
+            background-color: #eafaf1;
+            border-left: 4px solid #1abc9c;
+        }
+        
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            padding: 20px;
+            color: #7f8c8d;
+            font-size: 0.9rem;
+        }
+        
+        @media (max-width: 768px) {
+            .dashboard {
+                grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            }
+            
+            header h1 {
+                font-size: 1.8rem;
+            }
+            
+            .top-nav {
+                padding: 12px 20px;
+                flex-direction: column;
+                gap: 15px;
+            }
+            
+            .auth-buttons {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+        
+        /* Modal đăng nhập */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .modal-content {
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            width: 90%;
+            max-width: 400px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+        
+        .modal h2 {
+            margin-bottom: 20px;
+            color: #2c3e50;
+            text-align: center;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #2c3e50;
+            font-weight: 500;
+        }
+        
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 1rem;
+        }
+        
+        .modal-buttons {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        
+        .modal-btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+            flex: 1;
+        }
+        
+        .modal-btn.primary {
+            background-color: #3498db;
+            color: white;
+        }
+        
+        .modal-btn.secondary {
+            background-color: #95a5a6;
+            color: white;
+        }
+        
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #333; /* Đổi màu chữ cho dễ thấy */
+        }
+        
+        .user-avatar {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            background-color: #3498db;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <!-- Thanh điều hướng trên cùng -->
+    <div class="top-nav">
+        <div class="logo-title-row">
+            <img src="static/img/logo/logo.jpg" alt="Logo" class="logo-img">
+            <span class="main-title">Nam Can Tho University</span>
+        </div>
+        <div class="auth-buttons">
+            <!-- Thông tin người dùng (hiển thị khi đã đăng nhập) -->
+            <div class="user-info" id="userInfo" style="display: none;">
+                <div class="user-avatar" id="userAvatar">AD</div>
+                <span id="userName">Admin</span>
+            </div>
+            
+            <!-- Nút đăng nhập/đăng xuất -->
+            <button class="auth-btn login" id="loginBtn">
+                <span>🔑</span> Đăng nhập
+            </button>
+            <button class="auth-btn logout" id="logoutBtn" style="display: none;">
+                <span>🚪</span> Đăng xuất
+            </button>
+        </div>
+    </div>
+
+    <div class="container">
+        <header>
+            <h1>Hệ Thống Quản Lý Và Hỗ Trợ Điểm Danh</h1>
+        </header>
+        
+        <div class="dashboard">
+            <div class="card student-stats" onclick="location.href='/thong-ke'">
+                <div class="card-icon">📊</div>
+                <h3>Quản lý sinh viên và lớp học</h3>
+                <p>Thống kê về sinh viên và lớp học</p>
+            </div>
+            
+            
+          <div class="card teacher-management" onclick="location.href='{{ url_for('tai_khoan_page') }}'">
+                <div class="card-icon">👨‍🏫</div>
+                <h3>Tài khoản</h3>
+                <p>Thông tin cá nhân</p>
+            </div>
+            
+            <div class="card attendance" onclick="location.href='{{ url_for('diemdanh.diemdanh')}}'">
+                <div class="card-icon">✅</div>
+                <h3>Điểm danh</h3>
+                <p>Thực hiện điểm danh sinh viên</p>
+            </div>
+            
+            <div class="card class-management" onclick="location.href='/lich-day'">
+                <div class="card-icon">📚</div>
+                <h3>Quản lý lịch dạy</h3>
+                <p>Lịch dạy và quản lý buổi học</p>
+            </div>
+            
+           
+        </div>
+        
+        <footer>
+            <p>Hệ thống quản lý điểm danh &copy; 2025</p>
+        </footer>
+    </div>
+
+    <!-- Modal đăng nhập -->
+    <div class="modal" id="loginModal">
+        <div class="modal-content">
+            <h2>Đăng nhập hệ thống</h2>
+            <!-- THAY ĐỔI 1: FORM ĐĂNG NHẬP BẰNG EMAIL -->
+            <div class="form-group">
+                <label for="email">Địa chỉ Email</label>
+                <input type="email" id="email" placeholder="Nhập địa chỉ email của bạn">
+            </div>
+            <div class="form-group">
+                <label for="password">Mật khẩu</label>
+                <input type="password" id="password" placeholder="Nhập mật khẩu">
+            </div>
+            <div class="modal-buttons">
+                <button class="modal-btn secondary" id="cancelLogin">Hủy bỏ</button>
+                <button class="modal-btn primary" id="confirmLogin">Đăng nhập</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const loginBtn = document.getElementById('loginBtn');
+        const logoutBtn = document.getElementById('logoutBtn');
+        const loginModal = document.getElementById('loginModal');
+        const cancelLogin = document.getElementById('cancelLogin');
+        const confirmLogin = document.getElementById('confirmLogin');
+        const userInfo = document.getElementById('userInfo');
+        const userName = document.getElementById('userName');
+        const userAvatar = document.getElementById('userAvatar');
+
+        // Cập nhật giao diện dựa trên trạng thái đăng nhập
+        function updateAuthUI(isLoggedIn, hotengv = 'Guest') {
+            if (isLoggedIn) {
+                loginBtn.style.display = 'none';
+                logoutBtn.style.display = 'flex';
+                userInfo.style.display = 'flex';
+                userName.textContent = hotengv;
+                userAvatar.textContent = hotengv.charAt(0).toUpperCase();
+            } else {
+                loginBtn.style.display = 'flex';
+                logoutBtn.style.display = 'none';
+                userInfo.style.display = 'none';
+            }
+        }
+
+        // Kiểm tra session với server ngay khi tải trang
+        fetch('/api/check_session')
+            .then(response => response.json())
+            .then(data => {
+                updateAuthUI(data.isLoggedIn, data.hotengv);
+            });
+
+        // Hiển thị modal
+        loginBtn.addEventListener('click', () => {
+            loginModal.style.display = 'flex';
+        });
+
+        // Ẩn modal
+        cancelLogin.addEventListener('click', () => {
+            loginModal.style.display = 'none';
+        });
+        window.addEventListener('click', (event) => {
+            if (event.target === loginModal) {
+                loginModal.style.display = 'none';
+            }
+        });
+
+        // Xử lý khi nhấn nút "Đăng nhập" trong modal
+        confirmLogin.addEventListener('click', () => {
+            // THAY ĐỔI 2: LẤY DỮ LIỆU TỪ INPUT EMAIL
+            const emailInput = document.getElementById('email');
+            const passwordInput = document.getElementById('password');
+            const email = emailInput.value;
+            const password = passwordInput.value;
+
+            // Gửi thông tin đến server
+            fetch('/api/login', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                // THAY ĐỔI 3: GỬI 'email' LÊN SERVER
+                body: JSON.stringify({
+                    email: email,
+                    password: password
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('Đăng nhập thành công!');
+                    updateAuthUI(true, data.hotengv);
+                    loginModal.style.display = 'none';
+                    emailInput.value = '';
+                    passwordInput.value = '';
+                } else {
+                    alert('Lỗi: ' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Có lỗi xảy ra khi kết nối đến server.');
+            });
+        });
+
+        // Xử lý khi nhấn nút "Đăng xuất"
+        logoutBtn.addEventListener('click', () => {
+            fetch('/api/logout', { method: 'POST' })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('Đã đăng xuất!');
+                    updateAuthUI(false);
+                }
+            });
+        });
+    });
+    </script>
+</body>
+</html>

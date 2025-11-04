@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Thông tin tài khoản</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+
+    <style>
+        /* GIỮ NGUYÊN CSS CŨ (từ file taolichday.html) */
+        body { font-family: 'Arial', sans-serif; margin: 0; padding: 0; background-color: #f4f6f9; color: #333; }
+        .container { display: flex; min-height: 100vh; }
+        .sidebar-header { 
+            padding: 0 20px 20px; 
+            border-bottom: 1px solid #eee; 
+            text-align: center; /* THÊM: Canh giữa logo và tiêu đề */
+        }
+        /* THÊM: CSS cho logo */
+        .sidebar-logo { 
+            width: 40px; 
+            height: 40px; 
+            border-radius: 8px; 
+            margin-bottom: 10px; 
+        }
+        .sidebar { width: 250px; background-color: #ffffff; box-shadow: 2px 0 5px rgba(0,0,0,0.05); padding: 20px 0; flex-shrink: 0; }
+        .sidebar-header { padding: 0 20px 20px; border-bottom: 1px solid #eee; }
+        .class-title { font-size: 16px; font-weight: bold; color: #2c3e50; margin: 0; }
+        .class-code { font-size: 14px; color: #7f8c8d; margin: 0; }
+        .sidebar-nav ul { list-style: none; padding: 0; margin: 0; }
+        .sidebar-nav li a { display: flex; align-items: center; padding: 12px 20px; color: #555; text-decoration: none; font-size: 15px; transition: background-color 0.2s; }
+        .sidebar-nav li a:hover, .sidebar-nav li.active a { background-color: #e8f0fe; color: #1a73e8; border-right: 3px solid #1a73e8; }
+        .sidebar-nav li i { margin-right: 10px; width: 20px; text-align: center; }
+        group-info, .user-info { 
+            padding: 20px; 
+            margin-top: 20px; 
+            border-top: 1px solid #eee; 
+            font-size: 14px; 
+        }
+        .user-info { margin-top: auto; } /* Đẩy xuống dưới */
+        .group-info p, .user-info p { color: #7f8c8d; margin-bottom: 10px; }
+        
+        .group-item, .user-name { 
+            font-weight: bold; 
+            background-color: #f0f3f6; 
+            padding: 10px; 
+            border-radius: 6px; 
+            color: #333; 
+        }
+        .group-info { padding: 20px; margin-top: 20px; border-top: 1px solid #eee; font-size: 14px; }
+        .group-info p { color: #7f8c8d; margin-bottom: 10px; }
+        .group-item { font-weight: bold; background-color: #f0f3f6; padding: 10px; border-radius: 6px; color: #333; }
+        .main-content { flex-grow: 1; padding: 30px; }
+        .main-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .main-header h1 { font-size: 24px; margin: 0; color: #2c3e50; }
+        .btn { padding: 8px 15px; border-radius: 6px; border: none; cursor: pointer; font-size: 14px; transition: background-color 0.2s; color: white; }
+        .btn-primary { background-color: #1a73e8; } .btn-primary:hover { background-color: #1565c0; }
+        .btn i { margin-right: 5px; }
+        
+        /* CSS CHO FORM (từ file taolichday.html) */
+        .form-container {
+            background-color: #ffffff;
+            padding: 25px 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            margin-bottom: 20px; /* Thêm khoảng cách giữa 2 form */
+        }
+        .form-container h2 {
+            font-size: 20px;
+            color: #2c3e50;
+            margin-top: 0;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 15px;
+        }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; font-weight: bold; color: #555; margin-bottom: 8px; }
+        .form-control {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 14px;
+            background-color: #f9f9f9;
+            box-sizing: border-box; 
+            transition: border-color 0.2s, background-color 0.2s;
+        }
+        .form-control:focus { outline: none; border-color: #1a73e8; background-color: #fff; }
+        .form-control[disabled] { background-color: #eee; cursor: not-allowed; }
+        .form-actions { text-align: right; margin-top: 30px; }
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        /* === CSS MỚI CHO TRANG PROFILE === */
+        .profile-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr; /* Cột thông tin rộng hơn cột mật khẩu */
+            gap: 30px;
+        }
+
+        /* Responsive */
+        @media (max-width: 992px) {
+            .profile-grid, .form-grid {
+                grid-template-columns: 1fr; /* Chuyển về 1 cột */
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <img src="{{ url_for('static', filename='img/logo/logo (2)..png') }}" alt="Logo" class="sidebar-logo" onerror="this.style.display='none'">
+                <div class="class-info">
+                    <p class="class-title">Trang Quản Lý Tài Khoản</p>
+                    <p class="class-code">Hệ thống Điểm danh</p>
+                </div>
+            </div>
+            <nav class="sidebar-nav">
+                <ul>
+                    <li><a href="{{ url_for('index') }}"><i class="fas fa-home"></i> Trang chủ </a></li>
+                    <li><a href="{{ url_for('lich_day_page') }}"><i class="fas fa-calendar-alt"></i> Lịch dạy</a></li>
+                    <li><a href="{{ url_for('diemdanh.diemdanh') }}"><i class="fas fa-list-ul"></i> Điểm danh</a></li>
+                    <li><a href="{{ url_for('thong_ke_page') }}"><i class="fas fa-chart-bar"></i> Quản lý sinh viên</a></li>
+                    <li class="active"><a href="{{ url_for('profile.show_profile') }}"><i class="fas fa-user-cog"></i> Tài khoản</a></li>
+                </ul>
+            </nav>
+            <div class="group-info">
+                <p>Giảng viên</p>
+                <div class="group-item">
+                    <span>{{ gv_dang_nhap.HOTENGV | default("Chưa đăng nhập") }}</span>
+                </div>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="main-header">
+                <h1>Thông tin tài khoản</h1>
+            </header>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                    <div style="padding: 15px; margin-bottom: 20px; border-radius: 6px; color: #fff; background-color: {{ '#2ecc71' if category == 'success' else '#e74c3c' }};">
+                        {{ message }}
+                    </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <div class="profile-grid">
+                <div class="form-container">
+                    <h2>Thông tin cá nhân</h2>
+                    <form id="profile-form" method="POST" action="{{ url_for('profile.update_profile') }}">
+                        <div class="form-group">
+                            <label for="magv">Mã giảng viên</label>
+                            <input type="text" id="magv" name="magv" class="form-control" value="{{ gv.MAGV }}" disabled>
+                        </div>
+                        <div class="form-group">
+                            <label for="hotengv">Họ và tên</label>
+                            <input type="text" id="hotengv" name="hotengv" class="form-control" value="{{ gv.HOTENGV }}" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="email">Email</label>
+                            <input type="email" id="email" name="email" class="form-control" value="{{ gv.EMAIL }}" required>
+                        </div>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="trinhdo">Trình độ</label>
+                                <input type="text" id="trinhdo" name="trinhdo" class="form-control" value="{{ gv.TRINHDO or '' }}">
+                            </div>
+                            <div class="form-group">
+                                <label for="chuyenmon">Chuyên môn</label>
+                                <input type="text" id="chuyenmon" name="chuyenmon" class="form-control" value="{{ gv.CHUYENMON or '' }}">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="sdt">Số điện thoại</label>
+                            <input type="text" id="sdt" name="sdt" class="form-control" value="{{ gv.SDT or '' }}">
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save"></i> Cập nhật thông tin
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="form-container">
+                    <h2>Đổi mật khẩu</h2>
+                    <form id="password-form" method="POST" action="{{ url_for('profile.update_password') }}">
+                        <div class="form-group">
+                            <label for="old_password">Mật khẩu cũ</label>
+                            <input type="password" id="old_password" name="old_password" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="new_password">Mật khẩu mới</label>
+                            <input type="password" id="new_password" name="new_password" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="confirm_password">Xác nhận mật khẩu mới</label>
+                            <input type="password" id="confirm_password" name="confirm_password" class="form-control" required>
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary" style="background-color: #e67e22;">
+                                <i class="fas fa-key"></i> Đổi mật khẩu
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </main>
+    </div>
+</body>
+</html>

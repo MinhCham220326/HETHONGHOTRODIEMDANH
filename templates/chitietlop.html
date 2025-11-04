@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chi Tiết Lớp {{ lop_info.TENLOPHOC }}</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        body { font-family: 'Arial', sans-serif; margin: 0; padding: 0; background-color: #f4f6f9; color: #333; }
+        .container { display: flex; min-height: 100vh; }
+        .sidebar { width: 250px; background-color: #ffffff; box-shadow: 2px 0 5px rgba(0,0,0,0.05); padding: 20px 0; flex-shrink: 0; }
+        .sidebar-header { padding: 0 20px 20px; border-bottom: 1px solid #eee; }
+        .sidebar-logo { width: 40px; height: 40px; border-radius: 8px; margin-bottom: 10px; }
+        .class-title { font-size: 16px; font-weight: bold; color: #2c3e50; margin: 0; }
+        .sidebar-nav ul { list-style: none; padding: 0; margin: 0; }
+        .sidebar-nav li a { display: flex; align-items: center; padding: 12px 20px; color: #555; text-decoration: none; font-size: 15px; transition: background-color 0.2s; }
+        .sidebar-nav li a:hover, .sidebar-nav li.active a { background-color: #e8f0fe; color: #1a73e8; border-right: 3px solid #1a73e8; }
+        .sidebar-nav li i { margin-right: 10px; width: 20px; text-align: center; }
+        .group-info { padding: 20px; margin-top: 20px; border-top: 1px solid #eee; font-size: 14px; }
+        .group-item { font-weight: bold; background-color: #f0f3f6; padding: 10px; border-radius: 6px; color: #333; }
+        .main-content { flex-grow: 1; padding: 30px; }
+        .toolbar { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-bottom: 20px; }
+        .btn { padding: 8px 14px; border: none; border-radius: 5px; cursor: pointer; font-size: 14px; text-decoration: none; display: inline-flex; align-items: center; gap: 5px; }
+        .btn-add { background-color: #0d6efd; color: white; }
+        .btn-update { background-color: #198754; color: white; }
+        .btn-export { background-color: #198754; color: white; }
+        .btn-back { background-color: #6c757d; color: white; }
+        .btn-sm-edit { color: #0d6efd; text-decoration: none; cursor: pointer; }
+        .btn-sm-delete { color: #dc3545; text-decoration: none; margin-left: 10px; }
+        .btn:hover { opacity: 0.9; }
+        table { width: 100%; border-collapse: collapse; background-color: #fff; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.4); }
+        .modal-content { background-color: #fefefe; margin: 10% auto; padding: 20px; border: 1px solid #888; width: 80%; max-width: 500px; border-radius: 8px; }
+        .close { color: #aaa; float: right; font-size: 28px; font-weight: bold; cursor: pointer; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: bold; }
+        .form-group input, .form-group select { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+        input[readonly] { background-color: #e9ecef; }
+        .alert { padding: 1rem; margin-bottom: 1rem; border: 1px solid transparent; border-radius: .25rem; }
+        .alert-success { color: #0f5132; background-color: #d1e7dd; border-color: #badbcc; }
+        .alert-danger { color: #842029; background-color: #f8d7da; border-color: #f5c2c7; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <img src="{{ url_for('static', filename='logo.jpg') }}" alt="Logo" class="sidebar-logo" onerror="this.style.display='none'">
+            <p class="class-title">Trang Danh Sách Lớp</p>
+        </div>
+        <nav class="sidebar-nav">
+            <ul>
+                <li><a href="{{ url_for('index') }}"><i class="fas fa-home"></i> Trang chủ </a></li>
+                    <li><a href="{{ url_for('lichday.show_schedule') }}"><i class="fas fa-calendar-alt"></i> Lịch dạy</a></li>
+                    <li><a href="{{ url_for('diemdanh.diemdanh') }}"><i class="fas fa-list-ul"></i> Điểm danh</a></li>
+                    <li><a href="{{ url_for('profile.show_profile') }}"><i class="fas fa-user-cog"></i> Tài khoản</a></li>
+                    <li class="active"><a href="{{ url_for('thong_ke_page') }}"><i class="fas fa-chart-bar"></i> Quản lý sinh viên</a></li>
+            </ul>
+        </nav>
+        <div class="group-info">
+            <p>Giảng viên</p>
+            <div class="group-item">
+                <span>
+                    {% if gv_dang_nhap %}
+                        {{ gv_dang_nhap.HOTENGV }}
+                    {% else %}
+                        Chưa đăng nhập
+                    {% endif %}
+                </span>
+            </div>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <h1>Danh sách sinh viên: {{ lop_info.TENLOPHOC }} - {{ lop_info.TENMH }}</h1>
+
+        <div class="toolbar">
+            <a href="{{ url_for('thongke.thong_ke') }}" class="btn btn-back"><i class="fas fa-arrow-left"></i> Quay lại</a>
+            <button id="addStudentBtn" class="btn btn-add"><i class="fas fa-plus"></i> Thêm Sinh Viên</button>
+            <a href="{{ url_for('thongke.export_lop', ma_lop_hoc=ma_lop_hoc) }}" class="btn btn-export"><i class="fas fa-file-excel"></i> Xuất Excel</a>
+        </div>
+        
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Mã SV</th>
+                    <th>Họ và tên</th>
+                    <th>Ngày sinh</th>
+                    <th>Giới tính</th>
+                    <th>Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for student in students %}
+            <tr>
+                <td>{{ student.MASV }}</td>
+                <td>{{ student.HOTENSV }}</td>
+                <td>{{ student.NGAYSINH.strftime('%d/%m/%Y') if student.NGAYSINH else '' }}</td>
+                <td>{{ student.GIOITINH or '' }}</td>
+                <td>
+                    <a class="btn-sm-edit edit-btn" data-masv="{{ student.MASV }}"><i class="fas fa-edit"></i> Sửa</a>
+                    <a href="{{ url_for('thongke.xoa_sinh_vien_khoi_lop', id_gv_mh_lh=lop_info.ID_GV_MH_LH, masv=student.MASV) }}" 
+                       class="btn-sm-delete" onclick="return confirm('Bạn có chắc chắn muốn xóa sinh viên này khỏi lớp học phần không?');">
+                       <i class="fas fa-trash"></i> Xóa
+                    </a>
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" style="text-align: center;">Không có sinh viên nào trong lớp này.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </main>
+</div>
+
+<div id="addStudentModal" class="modal">
+    <div class="modal-content">
+        <span class="close">&times;</span>
+        <h2>Thêm sinh viên mới vào lớp</h2>
+        <form action="{{ url_for('thongke.them_sinh_vien_vao_lop', id_gv_mh_lh=lop_info.ID_GV_MH_LH) }}" method="POST">
+            <div class="form-group">
+                <label for="masv">Mã Sinh Viên</label>
+                <input type="text" id="masv" name="masv" required>
+            </div>
+            <div class="form-group">
+                <label for="hotensv">Họ và Tên</label>
+                <input type="text" id="hotensv" name="hotensv" required>
+            </div>
+            <div class="form-group">
+                <label for="ngaysinh">Ngày Sinh</label>
+                <input type="date" id="ngaysinh" name="ngaysinh">
+            </div>
+            <div class="form-group">
+                <label for="gioitinh">Giới Tính</label>
+                <select id="gioitinh" name="gioitinh">
+                    <option value="Nam">Nam</option>
+                    <option value="Nữ">Nữ</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-add">Lưu Sinh Viên</button>
+        </form>
+    </div>
+</div>
+
+<div id="editStudentModal" class="modal">
+    <div class="modal-content">
+        <span class="close-edit">&times;</span>
+        <h2>Chỉnh sửa thông tin sinh viên</h2>
+        <form id="editStudentForm" method="POST">
+            <div class="form-group">
+                <label for="edit_masv">Mã Sinh Viên (Không thể sửa)</label>
+                <input type="text" id="edit_masv" name="masv" readonly>
+            </div>
+            <div class="form-group">
+                <label for="edit_hotensv">Họ và Tên</label>
+                <input type="text" id="edit_hotensv" name="hotensv" required>
+            </div>
+            <div class="form-group">
+                <label for="edit_ngaysinh">Ngày Sinh</label>
+                <input type="date" id="edit_ngaysinh" name="ngaysinh">
+            </div>
+            <div class="form-group">
+                <label for="edit_gioitinh">Giới Tính</label>
+                <select id="edit_gioitinh" name="gioitinh">
+                    <option value="Nam">Nam</option>
+                    <option value="Nữ">Nữ</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-update">Cập nhật</button>
+        </form>
+    </div>
+</div>
+
+<script>
+    // JS cho modal Thêm
+    var addModal = document.getElementById("addStudentModal");
+    var addBtn = document.getElementById("addStudentBtn");
+    var addSpan = addModal.querySelector(".close");
+    if(addBtn) { addBtn.onclick = function() { addModal.style.display = "block"; } }
+    if(addSpan) { addSpan.onclick = function() { addModal.style.display = "none"; } }
+
+    // JS cho modal Sửa
+    var editModal = document.getElementById("editStudentModal");
+    var editSpan = editModal.querySelector(".close-edit");
+    
+    document.querySelectorAll('.edit-btn').forEach(button => {
+        button.addEventListener('click', function() {
+            const masv = this.getAttribute('data-masv');
+            fetch(`/api/get-student-info/${masv}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        const student = data.student;
+                        document.getElementById('edit_masv').value = student.MASV;
+                        document.getElementById('edit_hotensv').value = student.HOTENSV;
+                        document.getElementById('edit_ngaysinh').value = student.NGAYSINH ? student.NGAYSINH.split('T')[0] : '';
+                        document.getElementById('edit_gioitinh').value = student.GIOITINH;
+
+                        const form = document.getElementById('editStudentForm');
+                        form.action = `/sua-sinh-vien/{{ lop_info.ID_GV_MH_LH }}/${masv}`;
+                        
+                        editModal.style.display = 'block';
+                    } else {
+                        alert('Lỗi: ' + data.message);
+                    }
+                });
+        });
+    });
+
+    if(editSpan) { editSpan.onclick = function() { editModal.style.display = "none"; } }
+    window.onclick = function(event) {
+        if (event.target == addModal) { addModal.style.display = "none"; }
+        if (event.target == editModal) { editModal.style.display = "none"; }
+    }
+</script>
+
+</body>
+</html>

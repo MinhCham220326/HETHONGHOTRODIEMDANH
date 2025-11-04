@@ -1,0 +1,619 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sổ Ghi Giờ Lên Lớp Điện Tử</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+    // ✅ ĐÃ SỬA LỖI: File JavaScript hoàn chỉnh
+
+    // Dữ liệu từ Flask
+    const headerData = {{ header | tojson }};
+    const giangVienData = {{ giang_vien | tojson }};
+    const buoiData = {{ buoi_list | tojson }};
+    const maLopMH = {{ malopmh | tojson }};
+
+    let rowCount = 0;
+
+    document.addEventListener('DOMContentLoaded', () => {
+        // Điền các buổi học có sẵn từ cơ sở dữ liệu
+        if (buoiData && buoiData.length > 0) {
+            buoiData.forEach(item => addRow(item));
+        } else {
+            // Nếu không có buổi nào, tạo 3 dòng trống
+            for (let i = 0; i < 3; i++) addRow();
+        }
+        updateGeneralInfo();
+    });
+
+    function updateGeneralInfo() {
+        const className = document.getElementById('class-name').value;
+        const courseName = document.getElementById('course-name').value;
+        const termDisplay = document.getElementById('academic-term-display');
+        termDisplay.textContent = `Học kỳ: ${headerData.semester} | Năm học: ${headerData.academic_year} | Lớp: ${className} | Học phần: ${courseName}`;
+    }
+
+    function createCell(type, value = '', placeholder = '', classes = '', rowId, colName, isReadOnly = false) {
+        const td = document.createElement('td');
+        td.className = 'whitespace-nowrap border-r border-gray-200';
+        
+        let inputElement;
+        if (type === 'textarea') {
+            inputElement = document.createElement('textarea');
+            inputElement.rows = '1';
+            inputElement.className = `input-text ${classes} resize-none overflow-hidden`;
+            inputElement.oninput = function() { // Auto-resize textarea
+                this.style.height = 'auto';
+                this.style.height = (this.scrollHeight) + 'px';
+            };
+        } else {
+            inputElement = document.createElement('input');
+            inputElement.type = type;
+            inputElement.className = `input-text ${classes}`;
+        }
+        
+        inputElement.value = value;
+        inputElement.placeholder = placeholder;
+        inputElement.setAttribute('data-col', colName);
+        inputElement.id = `${colName}-${rowId}`;
+        
+        if (isReadOnly) {
+            inputElement.readOnly = true;
+            inputElement.classList.add('bg-gray-100', 'cursor-not-allowed');
+        }
+        
+        td.appendChild(inputElement);
+        return td;
+    }
+
+    function addRow(data = {}) {
+        rowCount++;
+        const rowId = rowCount;
+        const tbody = document.getElementById('record-body');
+        const tr = tbody.insertRow();
+        tr.id = `row-${rowId}`;
+        tr.className = 'hover:bg-blue-50 transition duration-150';
+
+        const idxCell = tr.insertCell();
+        idxCell.textContent = rowId;
+        idxCell.className = 'border-r border-gray-200 px-2 py-2 text-center font-semibold bg-gray-50';
+
+        // Các cột dữ liệu từ CSDL (chỉ đọc)
+        tr.appendChild(createCell('date', data.ngay || '', '', 'text-center text-xs', rowId, 'date', true));
+        tr.appendChild(createCell('text', data.tiet_hoc || '', '07:00-09:30', 'text-center text-xs', rowId, 'lessonTime', true));
+        tr.appendChild(createCell('text', data.room || '', '', 'text-center text-xs', rowId, 'room', true));
+
+        // Cột nội dung (có thể sửa)
+        tr.appendChild(createCell('textarea', data.content || '', 'Nhập nội dung giảng dạy...', 'text-left text-xs', rowId, 'content', false));
+        tr.appendChild(createCell('number', data.present || 0, '', 'text-center text-xs', rowId, 'present', true));
+
+        const absentCell = tr.insertCell();
+        absentCell.className = 'border-r border-gray-200 px-2 py-2 text-center';
+        absentCell.innerHTML = `<span id="absent-${rowId}" class="font-bold text-red-600">${data.absent || 0}</span>`;
+
+        tr.appendChild(createCell('textarea', data.absent_list || '', '', 'text-xs', rowId, 'absentList', true));
+        tr.appendChild(createCell('textarea', data.feedback || '', 'Nhập phản ánh...', 'text-xs', rowId, 'feedback', false));
+        tr.appendChild(createCell('text', data.device_status || 'Tốt', '', 'text-center text-xs', rowId, 'deviceStatus', true));
+        
+        // Nút xóa
+        const delCell = tr.insertCell();
+        delCell.className = 'text-center no-print';
+        delCell.innerHTML = `<button onclick="deleteRow(${rowId})" class="text-red-500 hover:text-red-700 p-2 rounded-full hover:bg-red-100 transition duration-150"><svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" /></svg></button>`;
+        
+        // Kích hoạt tự động co giãn cho các textarea
+        tr.querySelectorAll('textarea').forEach(textarea => {
+            textarea.style.height = 'auto';
+            textarea.style.height = (textarea.scrollHeight) + 'px';
+        });
+    }
+
+    function deleteRow(id) {
+        const row = document.getElementById(`row-${id}`);
+        if (row) {
+            row.remove();
+            // Cập nhật lại chỉ số các hàng còn lại
+            const rows = document.getElementById('record-body').rows;
+            for (let i = 0; i < rows.length; i++) {
+                rows[i].cells[0].textContent = i + 1;
+            }
+        }
+    }
+
+    function collectDataForExport() {
+        const records = [];
+        const rows = document.getElementById('record-body').rows;
+        for (let i = 0; i < rows.length; i++) {
+            const rowId = i + 1; // ID của hàng dựa trên vị trí hiện tại
+            const row = rows[i];
+            const record = {
+                buoi_thu: row.cells[0].textContent,
+                ngay_thang_nam: row.querySelector('[data-col="date"]').value,
+                thu_tu_tiet_hoc: row.querySelector('[data-col="lessonTime"]').value,
+                ten_phong_hoc: row.querySelector('[data-col="room"]').value,
+                ten_bai_giang_noi_dung: row.querySelector('[data-col="content"]').value.replace(/\n/g, ' '),
+                sv_co: row.querySelector('[data-col="present"]').value,
+                sv_vang: row.querySelector('span[id^="absent-"]').textContent,
+                danh_sach_sv_vang: row.querySelector('[data-col="absentList"]').value.replace(/\n/g, ' '),
+                phan_anh_gv: row.querySelector('[data-col="feedback"]').value.replace(/\n/g, ' '),
+                tinh_trang_thiet_bi: row.querySelector('[data-col="deviceStatus"]').value,
+            };
+            records.push(record);
+        }
+        return records;
+    }
+    
+    // ✅ THAY ĐỔI 6: Sửa lại hàm exportToExcel và nút bấm trong HTML
+    async function exportToExcelWithUserData() {
+        const records = collectDataForExport();
+        const exportUrl = "{{ url_for('soghi.export_excel') }}";
+
+        try {
+            const response = await fetch(exportUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    malopmh: maLopMH,
+                    records: records
+                })
+            });
+
+            if (!response.ok) {
+                throw new Error('Lỗi từ server khi tạo file Excel.');
+            }
+
+            const blob = await response.blob();
+            const link = document.createElement('a');
+            link.href = window.URL.createObjectURL(blob);
+            link.download = `SoGhiGio_${headerData.class_name}.xlsx`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+        } catch (error) {
+            console.error("Lỗi khi xuất Excel:", error);
+            alert("Đã có lỗi xảy ra. Vui lòng thử lại.");
+        }
+    }
+</script>
+    <style>
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 1.5rem;
+        }
+        .input-text {
+            border: 1px solid #d1d5db;
+            padding: 0.25rem 0.5rem;
+            border-radius: 0.375rem;
+            width: 100%;
+            transition: border-color 0.15s ease-in-out;
+        }
+        .input-text:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 1px #3b82f6;
+        }
+        @media print {
+            body { background-color: white; }
+            .no-print { display: none; }
+            table, th, td { border-color: #000 !important; }
+            .input-text { border: none !important; }
+            h1 { font-size: 1.5rem !important; }
+            h2 { font-size: 1.25rem !important; }
+        }
+    </style>
+</head>
+<body class="bg-light-gray font-sans text-gray-800">
+<div class="container bg-white shadow-xl rounded-xl mt-6 mb-12">
+    <!-- Header Section -->
+    <header class="text-center mb-6">
+        <div class="flex justify-between text-sm mb-4">
+            <p><strong>BỘ GIÁO DỤC VÀ ĐÀO TẠO</strong><br>TRƯỜNG ĐẠI HỌC NAM CẦN THƠ</p>
+            <p><strong>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</strong><br>Độc lập – Tự do – Hạnh phúc</p>
+        </div>
+        <h1 class="text-2xl font-bold text-primary-blue mt-4 mb-2">SỔ GHI GIỜ LÊN LỚP</h1>
+        <p class="text-xl font-semibold mb-4" id="academic-term-display">
+            Học kỳ: {{ header.semester }} | Năm học: {{ header.academic_year }} | Lớp: {{ header.class_name }} | Học phần: {{ header.course_name }}
+        </p>
+    </header>
+
+    <!-- General Info Form -->
+    <div class="grid md:grid-cols-2 gap-x-8 gap-y-4 text-sm mb-8 p-4 bg-gray-50 rounded-lg border">
+        <div>
+            <label class="block font-medium">Lớp:</label>
+            <input type="text" id="class-name" value="{{ header.class_name }}" class="input-text" readonly>
+        </div>
+        <div>
+            <label class="block font-medium">Tổng số SV/HV:</label>
+            <input type="number" id="total-students" value="{{ header.total_students }}" class="input-text" readonly>
+        </div>
+        <div>
+            <label class="block font-medium">Tên học phần:</label>
+            <input type="text" id="course-name" value="{{ header.course_name }}" class="input-text" readonly>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+            <div>
+                <label class="block font-medium">Số tiết LT:</label>
+                <input type="number" id="theory-hours" value="{{ header.total_hours }}" class="input-text" readonly>
+            </div>
+            <div>
+                <label class="block font-medium">Số tiết TH:</label>
+                <input type="number" id="practice-hours" value="0" class="input-text" readonly>
+            </div>
+        </div>
+        <div class="md:col-span-2">
+            <label class="block font-medium">Họ tên GV1:</label>
+            <input type="text" id="gv1-name" value="{{ giang_vien.gv1_name }}" class="input-text" readonly>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+            <div>
+                <label class="block font-medium">Số ĐT GV1:</label>
+                <input type="text" id="gv1-phone" value="{{ giang_vien.gv1_phone }}" class="input-text" readonly>
+            </div>
+            <div>
+                <label class="block font-medium">Email GV1:</label>
+                <input type="email" id="gv1-email" value="{{ giang_vien.gv1_email }}" class="input-text" readonly>
+            </div>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+            <div>
+                <label class="block font-medium">Họ tên GV2 (nếu có):</label>
+                <input type="text" id="gv2-name" value="" class="input-text">
+            </div>
+            <div>
+                <label class="block font-medium">Số ĐT GV2:</label>
+                <input type="text" id="gv2-phone" value="" class="input-text">
+            </div>
+        </div>
+        <div class="md:col-span-2 text-right">
+            <button onclick="updateGeneralInfo()" class="bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded-lg shadow-md transition duration-200 no-print">
+                Cập nhật Thông tin
+            </button>
+        </div>
+    </div>
+
+    <!-- Table Section -->
+    <h2 class="text-xl font-bold mb-3 text-primary-blue">CHI TIẾT GIỜ LÊN LỚP</h2>
+    <div class="overflow-x-auto rounded-lg border shadow-sm">
+        <table class="min-w-full divide-y divide-gray-200">
+            <thead class="bg-table-header sticky top-0">
+                <tr>
+                    <th class="px-2 py-3 text-xs font-bold text-gray-700 uppercase tracking-wider w-12 text-center">Buổi thứ (1)</th>
+                    <th class="px-3 py-3 text-xs font-bold text-gray-700 uppercase tracking-wider w-24">Ngày/tháng/năm (2)</th>
+                    <th class="px-2 py-3 text-xs font-bold text-gray-700 uppercase tracking-wider w-20 text-center">Tiết học (3)</th>
+                    <th class="px-3 py-3 text-xs font-bold text-gray-700 uppercase tracking-wider w-28">Phòng học (4)</th>
+                    <th class="px-4 py-3 text-xs font-bold text-gray-700 uppercase tracking-wider w-auto">Tên bài giảng và nội dung (5)</th>
+                    <th class="px-2 py-3 text-xs font-bold text-gray-700 uppercase tracking-wider w-16 text-center">SV Có (6)</th>
+                    <th class="px-2 py-3 text-xs font-bold text-gray-700 uppercase tracking-wider w-16 text-center">SV Vắng (7)</th>
+                    <th class="px-4 py-3 text-xs font-bold text-gray-700 uppercase tracking-wider w-40">Danh sách SV vắng (8)</th>
+                    <th class="px-4 py-3 text-xs font-bold text-gray-700 uppercase tracking-wider w-40">Phản ảnh của GV (9)</th>
+                    <th class="px-4 py-3 text-xs font-bold text-gray-700 uppercase tracking-wider w-20">Thiết bị (12)</th>
+                    <th class="px-4 py-3 text-xs font-bold text-gray-700 uppercase tracking-wider w-16 no-print">Xóa</th>
+                </tr>
+            </thead>
+            <tbody id="record-body" class="bg-white divide-y divide-gray-200 text-sm">
+                <!-- Data rows will be inserted by JavaScript -->
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="no-print flex space-x-4 mt-6 p-4 bg-gray-50 rounded-lg justify-center">
+        
+        
+        <button onclick="exportToExcelWithUserData()" class="bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 px-6 rounded-lg shadow-md transition duration-200">
+            Tải xuống Excel
+        </button>
+       
+    </div>
+</div>
+
+<script>
+    // Dữ liệu từ Flask
+    // Dữ liệu từ Flask
+   // Dữ liệu từ Flask
+    const headerData = {{ header | tojson }};
+    const giangVienData = {{ giang_vien | tojson }};
+    const buoiData = {{ buoi_list | tojson }};
+
+    let rowCount = 0;
+
+    // Khi trang tải, điền các buổi từ DB
+    document.addEventListener('DOMContentLoaded', () => {
+        buoiData.forEach(item => addRow(item));
+        if (buoiData.length === 0) {
+            for (let i = 0; i < 3; i++) addRow();
+        }
+        updateGeneralInfo();
+    });
+
+    function updateGeneralInfo() {
+        const className = document.getElementById('class-name').value;
+        const courseName = document.getElementById('course-name').value;
+        const termDisplay = document.getElementById('academic-term-display');
+        termDisplay.textContent = `Học kỳ: ${headerData.semester} | Năm học: ${headerData.academic_year} | Lớp: ${className} | Học phần: ${courseName}`;
+    }
+
+   // THAY THẾ HÀM createCell và addRow TRONG SOGHI.HTML
+
+function createCell(type, value = '', placeholder = '', classes = '', rowId, colName, isReadOnly = false) {
+    const td = document.createElement('td');
+    td.className = 'whitespace-nowrap border-r border-gray-200';
+    
+    let inputElement;
+    if (type === 'textarea') {
+        inputElement = document.createElement('textarea');
+        inputElement.value = value;
+        inputElement.rows = '1';
+        inputElement.placeholder = placeholder;
+        inputElement.className = `input-text ${classes} resize-none overflow-hidden`;
+        inputElement.oninput = function() {
+            this.style.height = 'auto';
+            this.style.height = (this.scrollHeight) + 'px';
+        };
+    } else {
+        inputElement = document.createElement('input');
+        inputElement.type = type;
+        inputElement.value = value;
+        inputElement.placeholder = placeholder;
+        inputElement.className = `input-text ${classes}`;
+    }
+    
+    inputElement.setAttribute('data-col', colName);
+    inputElement.id = `${colName}-${rowId}`;
+    
+    // ✅ Thêm thuộc tính readonly nếu được yêu cầu
+    if (isReadOnly) {
+        inputElement.readOnly = true;
+        inputElement.classList.add('bg-gray-100', 'cursor-not-allowed');
+    }
+    
+    td.appendChild(inputElement);
+    return td;
+}
+
+function addRow(data = {}) {
+    rowCount++;
+    const rowId = rowCount;
+    const tbody = document.getElementById('record-body');
+    const tr = tbody.insertRow();
+    tr.id = `row-${rowId}`;
+    tr.className = 'hover:bg-blue-50 transition duration-150';
+
+    const idxCell = tr.insertCell();
+    idxCell.textContent = rowId;
+    idxCell.className = 'border-r border-gray-200 px-2 py-2 text-center font-semibold bg-gray-50';
+
+    // Các cột dữ liệu từ CSDL (chỉ đọc)
+    tr.appendChild(createCell('date', data.ngay || '', '', 'text-center text-xs', rowId, 'date', true));
+    tr.appendChild(createCell('text', data.tiet_hoc || '', '', 'text-center text-xs', rowId, 'lessonTime', true));
+    tr.appendChild(createCell('text', data.room || '', '', 'text-center text-xs', rowId, 'room', true));
+
+    // ✅ Cột nội dung (có thể sửa)
+    tr.appendChild(createCell('textarea', data.content || '', 'Nhập nội dung giảng dạy...', 'text-left text-xs', rowId, 'content', false));
+
+    const presentCell = createCell('number', data.present || 0, '', 'text-center text-xs', rowId, 'present', true);
+    tr.appendChild(presentCell);
+
+    const absentCell = tr.insertCell();
+    absentCell.className = 'border-r border-gray-200 px-2 py-2 text-center';
+    absentCell.innerHTML = `<span id="absent-${rowId}" class="font-bold text-red-600">${data.absent || 0}</span>`;
+
+    tr.appendChild(createCell('textarea', data.absent_list || '', '', 'text-xs', rowId, 'absentList', true));
+    tr.appendChild(createCell('textarea', data.feedback || '', 'Nhập phản ánh...', 'text-xs', rowId, 'feedback', false));
+    tr.appendChild(createCell('text', data.device_status || 'Tốt', '', 'text-center text-xs', rowId, 'deviceStatus', true));
+    
+    // Nút xóa (không đổi)
+    const delCell = tr.insertCell();
+    delCell.className = 'text-center no-print';
+    delCell.innerHTML = `<button onclick="deleteRow(${rowId})" ... >...</button>`;
+    
+    // Kích hoạt tự động co giãn cho textarea
+    tr.querySelectorAll('textarea').forEach(textarea => {
+        textarea.style.height = 'auto';
+        textarea.style.height = (textarea.scrollHeight) + 'px';
+    });
+}
+        rowCount++;
+        const rowId = rowCount;
+        const tbody = document.getElementById('record-body');
+        const tr = tbody.insertRow();
+        tr.id = `row-${rowId}`;
+        tr.className = 'hover:bg-blue-50 transition duration-150';
+
+        // STT
+        const idxCell = tr.insertCell();
+        idxCell.textContent = rowId;
+        idxCell.className = 'border-r border-gray-200 px-2 py-2 text-center font-semibold bg-gray-50';
+
+        // Ngày
+        tr.appendChild(createCell('date', data.ngay || '', 'dd/mm/yyyy', 'text-xs', rowId, 'date', true));
+
+        // Tiết học
+        tr.appendChild(createCell('text', data.tiet_hoc || '', '1-3,4-6,...', 'text-xs', rowId, 'lessonTime', true));
+
+        // Phòng học
+        tr.appendChild(createCell('text', data.room || '', 'B001', 'text-xs', rowId, 'room', true));
+
+        // Nội dung
+        tr.appendChild(createCell('textarea', data.content || '', 'Nhập nội dung', 'text-left text-xs', rowId, 'content', true));
+
+        // --- SV Có mặt ---
+        const presentCell = createCell('number', data.present || 0, '', 'text-center text-xs', rowId, 'present');
+        presentCell.querySelector('input').setAttribute('oninput', `calculateAbsent(${rowId})`);
+        tr.appendChild(presentCell);
+
+        // --- SV Vắng ---
+        const total = parseInt(document.getElementById('total-students').value || 0);
+        const present = parseInt(data.present || 0);
+        const absentVal = Math.max(0, total - present);
+
+        const absentCell = tr.insertCell();
+        absentCell.className = 'border-r border-gray-200 px-2 py-2 text-center';
+        absentCell.innerHTML = `<span id="absent-${rowId}" class="font-bold text-red-600">${absentVal}</span>`;
+
+
+
+        // Danh sách SV vắng
+        tr.appendChild(createCell('textarea', data.absent_list || '', 'Nguyễn Văn A,...', 'text-xs', rowId, 'absentList'));
+
+        // Phản ánh GV
+        tr.appendChild(createCell('textarea', data.feedback || '', 'Lớp học tích cực', 'text-xs', rowId, 'feedback'));
+
+        // Tình trạng thiết bị
+        const deviceCell = tr.insertCell();
+        deviceCell.className = 'whitespace-nowrap border-r border-gray-200';
+        const devStatus = data.device_status || 'Tốt';
+        deviceCell.innerHTML = `
+            <select id="deviceStatus-${rowId}" data-col="deviceStatus" class="input-text text-xs">
+                <option value="Tốt" ${devStatus === 'Tốt' ? 'selected' : ''}>Tốt</option>
+                <option value="Tạm ổn" ${devStatus === 'Tạm ổn' ? 'selected' : ''}>Tạm ổn</option>
+                <option value="Có lỗi" ${devStatus === 'Có lỗi' ? 'selected' : ''}>Có lỗi</option>
+            </select>`;
+
+        // Nút xóa
+        const delCell = tr.insertCell();
+        delCell.className = 'text-center no-print';
+        delCell.innerHTML = `
+            <button onclick="deleteRow(${rowId})" class="text-red-500 hover:text-red-700 p-2 rounded-full hover:bg-red-100 transition duration-150">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" />
+                </svg>
+            </button>`;
+
+        // Đảm bảo textarea tự động co giãn
+        tr.querySelectorAll('textarea').forEach(textarea => {
+            textarea.style.height = 'auto';
+            textarea.style.height = (textarea.scrollHeight) + 'px';
+        });
+    
+
+    function deleteRow(id) {
+        const row = document.getElementById(`row-${id}`);
+        if (row) {
+            row.remove();
+            updateRowIndices();
+        }
+    }
+
+    function updateRowIndices() {
+        const rows = document.getElementById('record-body').rows;
+        for (let i = 0; i < rows.length; i++) {
+            rows[i].cells[0].textContent = i + 1;
+            rows[i].id = `row-${i + 1}`;
+            const oldId = parseInt(rows[i].id.split('-')[1]);
+            const presentInput = rows[i].querySelector(`#present-${oldId}`);
+            if (presentInput) {
+                presentInput.id = `present-${i + 1}`;
+                presentInput.setAttribute('oninput', `calculateAbsent(${i + 1})`);
+            }
+            const absentSpan = rows[i].querySelector(`#absent-${oldId}`);
+            if (absentSpan) absentSpan.id = `absent-${i + 1}`;
+            ['date', 'lessonTime', 'room', 'content', 'absentList', 'feedback', 'deviceStatus'].forEach(col => {
+                const elem = rows[i].querySelector(`#${col}-${oldId}`);
+                if (elem) elem.id = `${col}-${i + 1}`;
+            });
+        }
+    }
+
+    function calculateAbsent(rowId) {
+    const totalStudents = parseInt(document.getElementById('total-students').value || 0);
+    const present = parseInt(document.getElementById(`present-${rowId}`).value || 0);
+    const absent = Math.max(0, totalStudents - present);
+    document.getElementById(`absent-${rowId}`).textContent = absent;
+}
+
+
+    function collectData() {
+        const generalInfo = {
+            class: document.getElementById('class-name').value,
+            totalStudents: document.getElementById('total-students').value,
+            courseName: document.getElementById('course-name').value,
+            theoryHours: document.getElementById('theory-hours').value,
+            practiceHours: document.getElementById('practice-hours').value,
+            gv1Name: document.getElementById('gv1-name').value,
+            gv1Phone: document.getElementById('gv1-phone').value,
+            gv1Email: document.getElementById('gv1-email').value,
+            gv2Name: document.getElementById('gv2-name').value,
+            gv2Phone: document.getElementById('gv2-phone').value,
+        };
+
+        const records = [];
+        const rows = document.getElementById('record-body').rows;
+        for (let i = 0; i < rows.length; i++) {
+            const rowId = i + 1;
+            const record = {
+                buoi_thu: rowId,
+                ngay_thang_nam: document.getElementById(`date-${rowId}`).value,
+                thu_tu_tiet_hoc: document.getElementById(`lessonTime-${rowId}`).value,
+                ten_phong_hoc: document.getElementById(`room-${rowId}`).value,
+                ten_bai_giang_noi_dung: document.getElementById(`content-${rowId}`).value.replace(/\n/g, ' '),
+                sv_co: document.getElementById(`present-${rowId}`).value,
+                sv_vang: document.getElementById(`absent-${rowId}`).textContent,
+                danh_sach_sv_vang: document.getElementById(`absentList-${rowId}`).value.replace(/\n/g, ' '),
+                phan_anh_gv: document.getElementById(`feedback-${rowId}`).value.replace(/\n/g, ' '),
+                tinh_trang_thiet_bi: document.getElementById(`deviceStatus-${rowId}`).value,
+            };
+            records.push(record);
+        }
+        return { generalInfo, records };
+    }
+
+    function exportToCSV() {
+        const { generalInfo, records } = collectData();
+        
+        let csvContent = "";
+        csvContent += "BỘ GIÁO DỤC VÀ ĐÀO TẠO,,,,CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\n";
+        csvContent += "TRƯỜNG ĐẠI HỌC NAM CẦN THƠ,,,,Độc lập – Tự do – Hạnh phúc\n";
+        csvContent += "\n";
+        csvContent += `SỔ GHI GIỜ LÊN LỚP,HỌC KỲ ${headerData.semester},NĂM HỌC ${headerData.academic_year}\n`;
+        csvContent += `Lớp:${generalInfo.class},,,Tổng số SV/HV:${generalInfo.totalStudents}\n`;
+        csvContent += `Tên học phần:${generalInfo.courseName},,,Số tiết LT:${generalInfo.theoryHours},,Số tiết TH:${generalInfo.practiceHours}\n`;
+        csvContent += `Họ tên GV1:${generalInfo.gv1Name},,,Số ĐT:${generalInfo.gv1Phone},,Email:${generalInfo.gv1Email}\n`;
+        csvContent += `Họ tên GV2:${generalInfo.gv2Name},,,Số ĐT:${generalInfo.gv2Phone},,Email:\n`;
+        csvContent += "\n";
+
+        const headers = [
+            "Buổi thứ", "Ngày/tháng/năm", "Thứ tự tiết học", "Tên phòng học", 
+            "Tên bài giảng và nội dung", "Số SV Có", "Số SV Vắng", 
+            "Danh sách SV vắng học", "Phản ảnh của GV về buổi học", 
+            "Ký xác nhận của GV", "Xác nhận của bộ phận học đường", 
+            "Tình trạng thiết bị phục vụ giảng dạy"
+        ];
+        csvContent += headers.join(",") + "\n";
+        
+        records.forEach(record => {
+            const row = [
+                record.buoi_thu,
+                record.ngay_thang_nam,
+                record.thu_tu_tiet_hoc,
+                record.ten_phong_hoc,
+                `"${record.ten_bai_giang_noi_dung}"`,
+                record.sv_co,
+                record.sv_vang,
+                `"${record.danh_sach_sv_vang}"`,
+                `"${record.phan_anh_gv}"`,
+                "",
+                "",
+                record.tinh_trang_thiet_bi
+            ];
+            csvContent += row.join(",") + "\n";
+        });
+
+        const blob = new Blob(["\ufeff" + csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement("a");
+        if (link.download !== undefined) {
+            const url = URL.createObjectURL(blob);
+            link.setAttribute("href", url);
+            link.setAttribute("download", `So_Ghi_Gio_Len_Lop_${generalInfo.class}.csv`);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+    }
+</script>
+</body>
+</html>

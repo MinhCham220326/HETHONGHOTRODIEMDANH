@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Import Sinh Viên - Hệ thống điểm danh</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- Bootstrap & FontAwesome -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body style="background: #f4f8fb;">
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <!-- Hiển thị Flash Messages -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h3 class="mb-0"><i class="fas fa-file-import me-2"></i>Import Danh Sách Sinh Viên</h3>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info">
+                        <strong>Hướng dẫn:</strong>
+                        <ul class="mb-0">
+                            <li>Chuẩn bị file Excel (<code>.xlsx</code>).</li>
+                            <li>File phải có các cột với tên chính xác: <code>MASV</code>, <code>HOTENSV</code>, <code>NGAYSINH</code>, <code>GIOITINH</code>.</li>
+                            <li>Cột <code>NGAYSINH</code> nên có định dạng dễ nhận biết (ví dụ: YYYY-MM-DD, DD/MM/YYYY).</li>
+                        </ul>
+                    </div>
+                    <form method="POST" enctype="multipart/form-data" action="{{ url_for('import_sv.import_sinh_vien') }}">
+                        <!-- Bước 1: Chọn lớp học phần -->
+                        <div class="mb-3">
+                            <label for="id_gv_mh_lh" class="form-label"><strong>1. Chọn Lớp Học Phần để Import:</strong></label>
+                            <select class="form-select" id="id_gv_mh_lh" name="id_gv_mh_lh" required>
+                                <option value="" selected disabled>-- Vui lòng chọn một lớp học phần --</option>
+                                {% for lop in lop_hoc_phan_list %}
+                                    <option value="{{ lop.ID_GV_MH_LH }}">
+                                        {{ lop.TENLOPHOC }} - {{ lop.TENMH }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Bước 2: Chọn file -->
+                        <div class="mb-3">
+                            <label for="file" class="form-label"><strong>2. Chọn File Excel (.xlsx):</strong></label>
+                            <input class="form-control" type="file" id="file" name="file" accept=".xlsx" required>
+                        </div>
+
+                        <!-- Bước 3: Nút submit -->
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="fas fa-upload me-2"></i>Bắt đầu Import
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

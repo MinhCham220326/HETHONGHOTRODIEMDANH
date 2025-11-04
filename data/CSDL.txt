@@ -1,0 +1,122 @@
+-- Tạo Database mới
+CREATE DATABASE hethongdiemdanh CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE hethongdiemdanh;
+
+
+
+-- Bảng: GIANG_VIEN
+CREATE TABLE GIANG_VIEN (
+    MAGV          VARCHAR(20) NOT NULL,
+    HOTENGV       VARCHAR(100) NOT NULL,
+    TRINHDO       VARCHAR(100),
+    CHUYENMON     VARCHAR(100),
+    EMAIL         VARCHAR(100) UNIQUE,
+    MATKHAU       VARCHAR(255), -- Để lưu mật khẩu đã mã hoá
+    SDT           VARCHAR(15),
+    PRIMARY KEY (MAGV)
+);
+
+-- Bảng: MON_HOC
+CREATE TABLE MON_HOC (
+    MAMH          VARCHAR(20) NOT NULL,
+    TENMH         VARCHAR(100) NOT NULL,
+    TONGSOTIET    INT,
+    PRIMARY KEY (MAMH)
+);
+
+-- Bảng: LOP_HOC (Lớp học sinh viên, ví dụ: D21_CNTT01)
+CREATE TABLE LOP_HOC (
+    MALOPHOC      VARCHAR(20) NOT NULL,
+    TENLOPHOC     VARCHAR(100) NOT NULL,
+    KHOAHOC       VARCHAR(20),
+    PRIMARY KEY (MALOPHOC)
+);
+
+-- Bảng: SINH_VIEN
+CREATE TABLE SINH_VIEN (
+    MASV          VARCHAR(20) NOT NULL,
+    HOTENSV       VARCHAR(100) NOT NULL,
+    NGAYSINH      DATE,
+    GIOITINH      ENUM('Nam','Nữ'),
+    MALOPHOC      VARCHAR(20) NOT NULL, -- Sinh viên thuộc lớp học nào
+    PRIMARY KEY (MASV),
+    CONSTRAINT FK_SINHVIEN_LOPHOC FOREIGN KEY (MALOPHOC) REFERENCES LOP_HOC(MALOPHOC)
+);
+
+-- Bảng: CA_HOC
+CREATE TABLE CA_HOC (
+    MACAHOC       VARCHAR(20) NOT NULL,
+    BUOIHOC       VARCHAR(20), -- Sáng, Chiều, Tối
+    GIOBD         TIME,
+    GIOKT         TIME,
+    PRIMARY KEY (MACAHOC)
+);
+
+-- Bảng: PHONG_HOC
+CREATE TABLE PHONG_HOC (
+    MAPHONGHOC    VARCHAR(20) NOT NULL,
+    TENPHONGHOC   VARCHAR(50),
+    DIACHI        VARCHAR(100),
+    SOCHO         INT,
+    PRIMARY KEY (MAPHONGHOC)
+);
+
+
+-- =================================================================
+-- CÁC BẢNG QUAN HỆ (RELATIONSHIP TABLES) THEO YÊU CẦU
+-- =================================================================
+
+-- Bảng kết nối N-N-N giữa GIANG_VIEN, MON_HOC, LOP_HOC
+-- Bảng này định nghĩa một "Lớp học phần": GV nào, dạy Môn nào, cho Lớp nào.
+CREATE TABLE GV_MH_LH (
+    ID_GV_MH_LH   INT NOT NULL AUTO_INCREMENT, -- Thêm khóa chính đơn giản
+    MAGV          VARCHAR(20) NOT NULL,
+    MAMH          VARCHAR(20) NOT NULL,
+    MALOPHOC      VARCHAR(20) NOT NULL,
+    HOCKY         VARCHAR(10),
+    NAMHOC        VARCHAR(10),
+    PRIMARY KEY (ID_GV_MH_LH),
+    CONSTRAINT FK_GVMHLH_GV FOREIGN KEY (MAGV) REFERENCES GIANG_VIEN(MAGV),
+    CONSTRAINT FK_GVMHLH_MH FOREIGN KEY (MAMH) REFERENCES MON_HOC(MAMH),
+    CONSTRAINT FK_GVMHLH_LH FOREIGN KEY (MALOPHOC) REFERENCES LOP_HOC(MALOPHOC),
+    -- Ràng buộc để đảm bảo một giảng viên không dạy cùng 1 môn cho 1 lớp trong cùng 1 học kỳ
+    UNIQUE KEY UK_GVMHLH (MAGV, MAMH, MALOPHOC, HOCKY, NAMHOC)
+);
+
+-- Bảng kết nối N-N giữa SINH_VIEN và GV_MH_LH
+-- Bảng này cho biết Sinh viên nào đăng ký học Lớp học phần nào.
+CREATE TABLE SV_DANGKY_HOCPHAN (
+    MASV          VARCHAR(20) NOT NULL,
+    ID_GV_MH_LH   INT NOT NULL,
+    PRIMARY KEY (MASV, ID_GV_MH_LH),
+    CONSTRAINT FK_SVDANGKY_SV FOREIGN KEY (MASV) REFERENCES SINH_VIEN(MASV),
+    CONSTRAINT FK_SVDANGKY_GVMHLH FOREIGN KEY (ID_GV_MH_LH) REFERENCES GV_MH_LH(ID_GV_MH_LH)
+);
+
+-- Bảng DIEM_DANH: Ghi lại thông tin một buổi học cụ thể cần điểm danh
+-- Mỗi dòng trong bảng này là một "phiên điểm danh" duy nhất.
+CREATE TABLE DIEM_DANH (
+    MADIEMDANH    INT NOT NULL AUTO_INCREMENT,
+    ID_GV_MH_LH   INT NOT NULL,       -- Buổi điểm danh của lớp học phần nào?
+    NGAYDIEMDANH  DATE NOT NULL,      -- Diễn ra vào ngày nào?
+    MACAHOC       VARCHAR(20) NOT NULL, -- Diễn ra vào ca học nào?
+    MAPHONGHOC    VARCHAR(20) NOT NULL, -- Diễn ra tại phòng nào?
+    GHICHU        TEXT,
+    PRIMARY KEY (MADIEMDANH),
+    CONSTRAINT FK_DIEMDANH_GVMHLH FOREIGN KEY (ID_GV_MH_LH) REFERENCES GV_MH_LH(ID_GV_MH_LH),
+    CONSTRAINT FK_DIEMDANH_CAHOC FOREIGN KEY (MACAHOC) REFERENCES CA_HOC(MACAHOC),
+    CONSTRAINT FK_DIEMDANH_PHONGHOC FOREIGN KEY (MAPHONGHOC) REFERENCES PHONG_HOC(MAPHONGHOC),
+    -- Ràng buộc để một lớp học phần không thể có 2 phiên điểm danh trong cùng 1 ca, 1 ngày
+    UNIQUE KEY UK_DIEMDANH_SESSION (ID_GV_MH_LH, NGAYDIEMDANH, MACAHOC)
+);
+
+-- Bảng CHITIET_DIEMDANH: Ghi lại trạng thái của từng sinh viên trong một phiên điểm danh
+CREATE TABLE CHITIET_DIEMDANH (
+    MADIEMDANH    INT NOT NULL,
+    MASV          VARCHAR(20) NOT NULL,
+    TRANGTHAI     ENUM('Có mặt', 'Vắng') NOT NULL DEFAULT 'Vắng',
+    LYDO          VARCHAR(255), -- Lý do vắng (nếu có)
+    PRIMARY KEY (MADIEMDANH, MASV),
+    CONSTRAINT FK_CTDIEMDANH_DIEMDANH FOREIGN KEY (MADIEMDANH) REFERENCES DIEM_DANH(MADIEMDANH),
+    CONSTRAINT FK_CTDIEMDANH_SV FOREIGN KEY (MASV) REFERENCES SINH_VIEN(MASV)
+);
