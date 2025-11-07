@@ -210,9 +210,197 @@ def create_schedule_form():
 @lichday_bp.route('/tao-moi', methods=['POST'])
 def create_schedule_submit():
     """
-    Route (POST) để xử lý tạo mới.
-    (Không thay đổi logic, chỉ giữ lại)
+    Xử lý thêm buổi học mới — kiểm tra trùng phòng, trùng lịch giảng viên,
+    hiển thị flash trong trang thêm, và chuyển qua trang lịch dạy sau khi thêm thành công.
     """
+    if 'MAGV' not in session:
+        return redirect(url_for('index'))
+    
+    magv = session.get('MAGV')
+    id_gv_mh_lh = request.form.get('id_gv_mh_lh')
+    ngay_day = request.form.get('ngay_day')
+    ma_ca_hoc = request.form.get('ma_ca_hoc')
+    ma_phong_hoc = request.form.get('ma_phong_hoc')
+    ghi_chu = request.form.get('ghi_chu')
+    
+    conn, cursor = None, None
+    try:
+        conn = get_connection()
+        cursor = conn.cursor(dictionary=True)
+
+        # 🧩 1️⃣ KIỂM TRA TRÙNG PHÒNG HỌC
+        cursor.execute("""
+            SELECT dd.MADIEMDANH, mh.TENMH, lh.TENLOPHOC, ph.TENPHONGHOC
+            FROM DIEM_DANH dd
+            JOIN GV_MH_LH gml ON dd.ID_GV_MH_LH = gml.ID_GV_MH_LH
+            JOIN MON_HOC mh ON gml.MAMH = mh.MAMH
+            JOIN LOP_HOC lh ON gml.MALOPHOC = lh.MALOPHOC
+            JOIN PHONG_HOC ph ON dd.MAPHONGHOC = ph.MAPHONGHOC
+            WHERE dd.NGAYDIEMDANH = %s 
+              AND dd.MACAHOC = %s 
+              AND dd.MAPHONGHOC = %s
+        """, (ngay_day, ma_ca_hoc, ma_phong_hoc))
+        phong_trung = cursor.fetchone()
+
+        if phong_trung:
+            flash(f"❌ Phòng {phong_trung['TENPHONGHOC']} đã có lớp {phong_trung['TENMH']} ({phong_trung['TENLOPHOC']}) vào ca này.", "danger")
+            # ✅ Trả về lại form thêm (và hiển thị flash ngay trong template)
+            return redirect(url_for('lichday.create_schedule_form'))
+
+        # 🧩 2️⃣ KIỂM TRA TRÙNG LỊCH DẠY CỦA GIẢNG VIÊN
+        cursor.execute("""
+            SELECT dd.MADIEMDANH, mh.TENMH, lh.TENLOPHOC, ph.TENPHONGHOC
+            FROM DIEM_DANH dd
+            JOIN GV_MH_LH gml ON dd.ID_GV_MH_LH = gml.ID_GV_MH_LH
+            JOIN MON_HOC mh ON gml.MAMH = mh.MAMH
+            JOIN LOP_HOC lh ON gml.MALOPHOC = lh.MALOPHOC
+            JOIN PHONG_HOC ph ON dd.MAPHONGHOC = ph.MAPHONGHOC
+            WHERE gml.MAGV = %s
+              AND dd.NGAYDIEMDANH = %s
+              AND dd.MACAHOC = %s
+        """, (magv, ngay_day, ma_ca_hoc))
+        gv_trung = cursor.fetchone()
+
+        if gv_trung:
+            flash(f"❌ Bạn đã có lớp {gv_trung['TENMH']} ({gv_trung['TENLOPHOC']}) cùng ca học này!", "danger")
+            return redirect(url_for('lichday.create_schedule_form'))
+
+        # 🧩 3️⃣ NẾU KHÔNG TRÙNG → THÊM MỚI
+        sql_insert = """
+            INSERT INTO DIEM_DANH (ID_GV_MH_LH, NGAYDIEMDANH, MACAHOC, MAPHONGHOC, GHICHU)
+            VALUES (%s, %s, %s, %s, %s)
+        """
+        cursor.execute(sql_insert, (id_gv_mh_lh, ngay_day, ma_ca_hoc, ma_phong_hoc, ghi_chu))
+        madiemdanh = cursor.lastrowid
+
+        # 🧩 4️⃣ TỰ ĐỘNG THÊM CHI TIẾT ĐIỂM DANH
+        cursor.execute("SELECT MASV FROM SV_DANGKY_HOCPHAN WHERE ID_GV_MH_LH = %s", (id_gv_mh_lh,))
+        danh_sach_sv = cursor.fetchall()
+        chitiet_data = [(madiemdanh, sv['MASV'], 'Vắng', None) for sv in danh_sach_sv]
+
+        if chitiet_data:
+            sql_insert_chitiet = """
+                INSERT INTO CHITIET_DIEMDANH (MADIEMDANH, MASV, TRANGTHAI, LYDO)
+                VALUES (%s, %s, %s, %s)
+            """
+            cursor.executemany(sql_insert_chitiet, chitiet_data)
+
+        conn.commit()
+        flash('✅ Tạo buổi học thành công!', 'success')
+
+        # ✅ Chuyển đến trang lịch dạy sau khi thêm thành công
+        return redirect(url_for('lichday.show_schedule'))
+
+    except mysql.connector.Error as err:
+        conn.rollback()
+        if err.errno == 1062:
+            flash('❌ Buổi học (lớp, ngày, ca) đã tồn tại.', 'danger')
+        else:
+            flash(f'Lỗi CSDL: {err}', 'danger')
+        # ✅ Hiển thị lỗi tại trang thêm
+        return redirect(url_for('lichday.create_schedule_form'))
+
+    except Exception as e:
+        conn.rollback()
+        flash(f'❌ Đã xảy ra lỗi: {e}', 'danger')
+        return redirect(url_for('lichday.create_schedule_form'))
+
+    finally:
+        if cursor: cursor.close()
+        if conn: conn.close()
+
+    """
+    Xử lý thêm buổi học mới — kiểm tra trùng phòng và trùng lịch giảng viên.
+    """
+    if 'MAGV' not in session:
+        return redirect(url_for('index'))
+    
+    magv = session.get('MAGV')
+    id_gv_mh_lh = request.form.get('id_gv_mh_lh')
+    ngay_day = request.form.get('ngay_day')
+    ma_ca_hoc = request.form.get('ma_ca_hoc')
+    ma_phong_hoc = request.form.get('ma_phong_hoc')
+    ghi_chu = request.form.get('ghi_chu')
+    
+    conn, cursor = None, None
+    try:
+        conn = get_connection()
+        cursor = conn.cursor(dictionary=True)
+
+        # 🧩 1️⃣ KIỂM TRA TRÙNG PHÒNG HỌC
+        cursor.execute("""
+            SELECT dd.MADIEMDANH, mh.TENMH, lh.TENLOPHOC, ph.TENPHONGHOC
+            FROM DIEM_DANH dd
+            JOIN GV_MH_LH gml ON dd.ID_GV_MH_LH = gml.ID_GV_MH_LH
+            JOIN MON_HOC mh ON gml.MAMH = mh.MAMH
+            JOIN LOP_HOC lh ON gml.MALOPHOC = lh.MALOPHOC
+            JOIN PHONG_HOC ph ON dd.MAPHONGHOC = ph.MAPHONGHOC
+            WHERE dd.NGAYDIEMDANH = %s 
+              AND dd.MACAHOC = %s 
+              AND dd.MAPHONGHOC = %s
+        """, (ngay_day, ma_ca_hoc, ma_phong_hoc))
+        phong_trung = cursor.fetchone()
+
+        if phong_trung:
+            flash(f"❌ Phòng {phong_trung['TENPHONGHOC']} đã có lớp {phong_trung['TENMH']} ({phong_trung['TENLOPHOC']}) vào ca này.", "danger")
+            return redirect(url_for('lichday.create_schedule_form'))
+
+        # 🧩 2️⃣ KIỂM TRA TRÙNG LỊCH DẠY CỦA GIẢNG VIÊN
+        cursor.execute("""
+            SELECT dd.MADIEMDANH, mh.TENMH, lh.TENLOPHOC, ph.TENPHONGHOC
+            FROM DIEM_DANH dd
+            JOIN GV_MH_LH gml ON dd.ID_GV_MH_LH = gml.ID_GV_MH_LH
+            JOIN MON_HOC mh ON gml.MAMH = mh.MAMH
+            JOIN LOP_HOC lh ON gml.MALOPHOC = lh.MALOPHOC
+            JOIN PHONG_HOC ph ON dd.MAPHONGHOC = ph.MAPHONGHOC
+            WHERE gml.MAGV = %s
+              AND dd.NGAYDIEMDANH = %s
+              AND dd.MACAHOC = %s
+        """, (magv, ngay_day, ma_ca_hoc))
+        gv_trung = cursor.fetchone()
+
+        if gv_trung:
+            flash(f"❌ Bạn đã có lớp {gv_trung['TENMH']} ({gv_trung['TENLOPHOC']}) cùng ca học này!", "danger")
+            return redirect(url_for('lichday.create_schedule_form'))
+
+        # 🧩 3️⃣ NẾU KHÔNG TRÙNG → THÊM MỚI
+        sql_insert = """
+            INSERT INTO DIEM_DANH (ID_GV_MH_LH, NGAYDIEMDANH, MACAHOC, MAPHONGHOC, GHICHU)
+            VALUES (%s, %s, %s, %s, %s)
+        """
+        cursor.execute(sql_insert, (id_gv_mh_lh, ngay_day, ma_ca_hoc, ma_phong_hoc, ghi_chu))
+        madiemdanh = cursor.lastrowid
+
+        # 🧩 4️⃣ TỰ ĐỘNG THÊM CHI TIẾT ĐIỂM DANH
+        cursor.execute("SELECT MASV FROM SV_DANGKY_HOCPHAN WHERE ID_GV_MH_LH = %s", (id_gv_mh_lh,))
+        danh_sach_sv = cursor.fetchall()
+        chitiet_data = [(madiemdanh, sv['MASV'], 'Vắng', None) for sv in danh_sach_sv]
+
+        if chitiet_data:
+            sql_insert_chitiet = """
+                INSERT INTO CHITIET_DIEMDANH (MADIEMDANH, MASV, TRANGTHAI, LYDO)
+                VALUES (%s, %s, %s, %s)
+            """
+            cursor.executemany(sql_insert_chitiet, chitiet_data)
+
+        conn.commit()
+        flash('✅ Tạo buổi học thành công!', 'success')
+
+    except mysql.connector.Error as err:
+        conn.rollback()
+        if err.errno == 1062:
+            flash('❌ Buổi học (lớp, ngày, ca) đã tồn tại.', 'danger')
+        else:
+            flash(f'Lỗi CSDL: {err}', 'danger')
+    except Exception as e:
+        conn.rollback()
+        flash(f'❌ Đã xảy ra lỗi: {e}', 'danger')
+    finally:
+        if cursor: cursor.close()
+        if conn: conn.close()
+
+    return redirect(url_for('lichday.create_schedule_form'))
+
     if 'MAGV' not in session:
         return redirect(url_for('index'))
     
@@ -221,27 +409,52 @@ def create_schedule_submit():
     ma_ca_hoc = request.form.get('ma_ca_hoc')
     ma_phong_hoc = request.form.get('ma_phong_hoc')
     ghi_chu = request.form.get('ghi_chu')
+    
     conn, cursor = None, None
     try:
         conn = get_connection()
-        cursor = conn.cursor()
+        cursor = conn.cursor(dictionary=True)
+
+        # 🧩 1️⃣ Kiểm tra trùng lịch phòng học
+        cursor.execute("""
+            SELECT dd.MADIEMDANH, mh.TENMH, lh.TENLOPHOC
+            FROM DIEM_DANH dd
+            JOIN GV_MH_LH gml ON dd.ID_GV_MH_LH = gml.ID_GV_MH_LH
+            JOIN MON_HOC mh ON gml.MAMH = mh.MAMH
+            JOIN LOP_HOC lh ON gml.MALOPHOC = lh.MALOPHOC
+            WHERE dd.NGAYDIEMDANH = %s 
+              AND dd.MACAHOC = %s 
+              AND dd.MAPHONGHOC = %s
+        """, (ngay_day, ma_ca_hoc, ma_phong_hoc))
+        phong_trung = cursor.fetchone()
+
+        if phong_trung:
+            flash(f"❌ Phòng học này đã có lịch vào ngày {ngay_day} (Ca {ma_ca_hoc}).", 'danger')
+            return redirect(url_for('lichday.create_schedule_form'))
+
+        # 🧩 2️⃣ Nếu không trùng thì thêm mới
         sql_insert = """
             INSERT INTO DIEM_DANH (ID_GV_MH_LH, NGAYDIEMDANH, MACAHOC, MAPHONGHOC, GHICHU)
             VALUES (%s, %s, %s, %s, %s)
         """
         cursor.execute(sql_insert, (id_gv_mh_lh, ngay_day, ma_ca_hoc, ma_phong_hoc, ghi_chu))
         madiemdanh = cursor.lastrowid
-        
+
+        # 🧩 3️⃣ Tự động tạo chi tiết điểm danh
         cursor.execute("SELECT MASV FROM SV_DANGKY_HOCPHAN WHERE ID_GV_MH_LH = %s", (id_gv_mh_lh,))
         danh_sach_sv = cursor.fetchall()
-        chitiet_data = [(madiemdanh, sv[0], 'Vắng', None) for sv in danh_sach_sv]
-        
+        chitiet_data = [(madiemdanh, sv['MASV'], 'Vắng', None) for sv in danh_sach_sv]
+
         if chitiet_data:
-            sql_insert_chitiet = "INSERT INTO CHITIET_DIEMDANH (MADIEMDANH, MASV, TRANGTHAI, LYDO) VALUES (%s, %s, %s, %s)"
+            sql_insert_chitiet = """
+                INSERT INTO CHITIET_DIEMDANH (MADIEMDANH, MASV, TRANGTHAI, LYDO)
+                VALUES (%s, %s, %s, %s)
+            """
             cursor.executemany(sql_insert_chitiet, chitiet_data)
-        
+
         conn.commit()
-        flash('Tạo buổi học thành công!', 'success')
+        flash('✅ Tạo buổi học thành công!', 'success')
+
     except mysql.connector.Error as err:
         conn.rollback()
         if err.errno == 1062:
@@ -254,6 +467,7 @@ def create_schedule_submit():
     finally:
         if cursor: cursor.close()
         if conn: conn.close()
+
     return redirect(url_for('lichday.create_schedule_form'))
 
 @lichday_bp.route('/sua/<int:madiemdanh>', methods=['GET'])
@@ -359,3 +573,40 @@ def update_schedule_submit(madiemdanh):
 
     # Chuyển hướng về trang lịch dạy chính
     return redirect(url_for('lichday.show_schedule'))
+
+@lichday_bp.route('/delete-schedule', methods=['POST'])
+def delete_schedule():
+    """API xóa buổi học theo mã điểm danh (MADIEMDANH)"""
+    from db.conn import get_connection
+    from flask import request, jsonify, session
+
+    if 'MAGV' not in session:
+        return jsonify({'success': False, 'message': 'Phiên làm việc đã hết hạn!'}), 401
+
+    data = request.get_json()
+    madiemdanh = data.get('madiemdanh')
+
+    if not madiemdanh:
+        return jsonify({'success': False, 'message': 'Thiếu mã buổi học cần xóa!'}), 400
+
+    conn = get_connection()
+    cursor = conn.cursor()
+    try:
+        # Kiểm tra buổi học có tồn tại không
+        cursor.execute("SELECT 1 FROM DIEM_DANH WHERE MADIEMDANH = %s", (madiemdanh,))
+        if not cursor.fetchone():
+            return jsonify({'success': False, 'message': 'Không tìm thấy buổi học để xóa!'}), 404
+
+        # Xóa chi tiết và buổi học
+        cursor.execute("DELETE FROM CHITIET_DIEMDANH WHERE MADIEMDANH = %s", (madiemdanh,))
+        cursor.execute("DELETE FROM DIEM_DANH WHERE MADIEMDANH = %s", (madiemdanh,))
+        conn.commit()
+
+        return jsonify({'success': True, 'message': 'Đã xóa buổi học thành công!'})
+    except Exception as e:
+        conn.rollback()
+        print(f"Lỗi khi xóa buổi học: {e}")
+        return jsonify({'success': False, 'message': 'Lỗi hệ thống khi xóa buổi học!'}), 500
+    finally:
+        cursor.close()
+        conn.close()

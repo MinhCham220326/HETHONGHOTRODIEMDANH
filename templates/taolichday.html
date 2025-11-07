@@ -170,6 +170,27 @@
                 <h1>Tạo buổi học mới</h1>
             </header>
 
+            <!-- Hiển thị các thông báo flash -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div id="flash-messages" class="mt-3">
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible fade show" 
+                        style="margin-bottom: 15px; padding: 10px 15px; border-radius: 6px;
+                                background-color: {% if category == 'success' %}#d4edda{% elif category == 'danger' %}#f8d7da{% else %}#fff3cd{% endif %};
+                                color: {% if category == 'success' %}#155724{% elif category == 'danger' %}#721c24{% else %}#856404{% endif %}; 
+                                border: 1px solid rgba(0,0,0,0.1);">
+                    <strong>
+                        {% if category == 'success' %}✔{% elif category == 'danger' %}⚠{% else %}ℹ{% endif %}
+                    </strong> {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng" style="float: right;"></button>
+                    </div>
+                {% endfor %}
+                </div>
+            {% endif %}
+            {% endwith %}
+
+
             <div class="form-container">
                 <form id="create-schedule-form" method="POST" action="{{ url_for('lichday.create_schedule_submit') }}">
                     
@@ -230,6 +251,7 @@
 
     document.addEventListener('DOMContentLoaded', function() {
         const form = document.getElementById('create-schedule-form');
+        
         if(form) {
             form.addEventListener('submit', function(e) {
              

@@ -14,11 +14,11 @@ def get_soghi_data(id_gv_mh_lh):
     conn = get_connection()
     cursor = conn.cursor(dictionary=True)
     try:
+        # --- 1. Lấy thông tin chung ---
         sql_header = """
             SELECT 
                 gml.HOCKY, gml.NAMHOC, lh.TENLOPHOC, mh.TENMH, mh.TONGSOTIET,
-                gv.HOTENGV, gv.SDT, gv.EMAIL,
-                (SELECT COUNT(*) FROM SV_DANGKY_HOCPHAN WHERE ID_GV_MH_LH = gml.ID_GV_MH_LH) as TONG_SV
+                gv.HOTENGV, gv.SDT, gv.EMAIL
             FROM GV_MH_LH gml
             JOIN MON_HOC mh ON gml.MAMH = mh.MAMH
             JOIN LOP_HOC lh ON gml.MALOPHOC = lh.MALOPHOC
@@ -27,51 +27,99 @@ def get_soghi_data(id_gv_mh_lh):
         """
         cursor.execute(sql_header, (id_gv_mh_lh,))
         info = cursor.fetchone()
-        if not info: return None, None, []
+        if not info:
+            return None, None, []
+
+        # --- 2. Lấy tổng số sinh viên thực tế ---
+        cursor.execute("""
+            SELECT COUNT(DISTINCT MASV) AS total_students 
+            FROM SV_DANGKY_HOCPHAN 
+            WHERE ID_GV_MH_LH = %s
+        """, (id_gv_mh_lh,))
+        total_students = cursor.fetchone()['total_students']
 
         header_data = {
-            'semester': info['HOCKY'], 'academic_year': info['NAMHOC'], 'class_name': info['TENLOPHOC'],
-            'course_name': info['TENMH'], 'total_students': info['TONG_SV'], 'total_hours': info['TONGSOTIET']
+            'semester': info['HOCKY'],
+            'academic_year': info['NAMHOC'],
+            'class_name': info['TENLOPHOC'],
+            'course_name': info['TENMH'],
+            'total_students': total_students,
+            'total_hours': info['TONGSOTIET']
         }
-        giang_vien_data = {'gv1_name': info['HOTENGV'], 'gv1_phone': info['SDT'], 'gv1_email': info['EMAIL']}
 
-        # ✅ THAY ĐỔI 1: Cập nhật câu SQL để JOIN thêm bảng CA_HOC
+        giang_vien_data = {
+            'gv1_name': info['HOTENGV'],
+            'gv1_phone': info['SDT'],
+            'gv1_email': info['EMAIL']
+        }
+
+        # --- 3. Lấy danh sách các buổi điểm danh ---
         sql_sessions = """
             SELECT 
                 dd.MADIEMDANH, 
-                DATE_FORMAT(dd.NGAYDIEMDANH, '%Y-%m-%d') as ngay, 
-                ph.TENPHONGHOC as room,
-                TIME_FORMAT(ch.GIOBD, '%H:%i') as gio_bd,
-                TIME_FORMAT(ch.GIOKT, '%H:%i') as gio_kt
-            FROM DIEM_DANH dd 
+                DATE_FORMAT(dd.NGAYDIEMDANH, '%Y-%m-%d') AS ngay,
+                ph.TENPHONGHOC AS room,
+                TIME_FORMAT(ch.GIOBD, '%H:%i') AS gio_bd,
+                TIME_FORMAT(ch.GIOKT, '%H:%i') AS gio_kt
+            FROM DIEM_DANH dd
             JOIN PHONG_HOC ph ON dd.MAPHONGHOC = ph.MAPHONGHOC
             JOIN CA_HOC ch ON dd.MACAHOC = ch.MACAHOC
-            WHERE dd.ID_GV_MH_LH = %s ORDER BY dd.NGAYDIEMDANH ASC
+            WHERE dd.ID_GV_MH_LH = %s
+            ORDER BY dd.NGAYDIEMDANH ASC
         """
         cursor.execute(sql_sessions, (id_gv_mh_lh,))
         sessions = cursor.fetchall()
-        
+
         buoi_list = []
         for session_item in sessions:
             madiemdanh = session_item['MADIEMDANH']
-            cursor.execute("SELECT COUNT(*) as present_count FROM CHITIET_DIEMDANH WHERE MADIEMDANH = %s AND TRANGTHAI = 'Có mặt'", (madiemdanh,))
-            present_count = cursor.fetchone()['present_count']
-            cursor.execute("SELECT sv.HOTENSV FROM CHITIET_DIEMDANH cdd JOIN SINH_VIEN sv ON cdd.MASV = sv.MASV WHERE cdd.MADIEMDANH = %s AND cdd.TRANGTHAI = 'Vắng'", (madiemdanh,))
+
+            # --- 4. Đếm chính xác số SV có mặt và vắng (loại trùng MASV) ---
+            cursor.execute("""
+                SELECT 
+                    MASV,
+                    MAX(CASE WHEN TRANGTHAI = 'Có mặt' THEN 1 ELSE 0 END) AS CO_MAT,
+                    MAX(CASE WHEN TRANGTHAI IN ('Vắng', 'Vắng mặt') THEN 1 ELSE 0 END) AS VANG
+                FROM CHITIET_DIEMDANH
+                WHERE MADIEMDANH = %s
+                GROUP BY MASV
+            """, (madiemdanh,))
+            rows = cursor.fetchall()
+
+            present_count = sum(1 for r in rows if r['CO_MAT'] == 1)
+            absent_count = sum(1 for r in rows if r['CO_MAT'] == 0 and r['VANG'] == 1)
+
+            # --- 5. Lấy danh sách sinh viên vắng ---
+            cursor.execute("""
+                SELECT DISTINCT sv.HOTENSV 
+                FROM CHITIET_DIEMDANH cdd 
+                JOIN SINH_VIEN sv ON cdd.MASV = sv.MASV
+                WHERE cdd.MADIEMDANH = %s 
+                  AND (cdd.TRANGTHAI = 'Vắng' OR cdd.TRANGTHAI = 'Vắng mặt')
+            """, (madiemdanh,))
             absent_students = [row['HOTENSV'] for row in cursor.fetchall()]
-            
-            # ✅ THAY ĐỔI 2: Tạo chuỗi "Tiết học" từ giờ bắt đầu và kết thúc
+
+            # --- 6. Chuỗi tiết học ---
             tiet_hoc_str = f"{session_item['gio_bd']} - {session_item['gio_kt']}"
-            
+
+            # --- 7. Ghi vào danh sách buổi ---
             buoi_list.append({
-                'ngay': session_item['ngay'], 
-                'room': session_item['room'], 
+                'ngay': session_item['ngay'],
+                'room': session_item['room'],
                 'present': present_count,
-                'absent': info['TONG_SV'] - present_count, 
+                'absent': absent_count,
                 'absent_list': ', '.join(absent_students),
-                'tiet_hoc': tiet_hoc_str, # <--- Gán giá trị tiết học
-                'content': '', 'feedback': '', 'device_status': 'Tốt'
+                'tiet_hoc': tiet_hoc_str,
+                'content': '',
+                'feedback': '',
+                'device_status': 'Tốt'
             })
+
         return header_data, giang_vien_data, buoi_list
+
+    except Exception as e:
+        print(f"Lỗi trong get_soghi_data: {str(e)}\n{traceback.format_exc()}")
+        return None, None, []
     finally:
         cursor.close()
         conn.close()

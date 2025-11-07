@@ -119,12 +119,21 @@
                                         <td>{{ lop.TENLOPHOC }}</td>
                                         <td>{{ lop.TENMH }}</td> <td>{{ lop.so_sv }}</td>
                                         <td>
-                                            <a class="btn btn-sm btn-info me-1" href="{{ url_for('thongke.thong_ke_chi_tiet_lop', ma_lop_hoc=lop.MALOPHOC) }}">
+                                            <a class="btn btn-sm btn-info me-1" 
+                                            href="{{ url_for('thongke.thong_ke_chi_tiet_lop', id_gv_mh_lh=lop.ID_GV_MH_LH) }}">
                                                 <i class="fas fa-eye me-1"></i>Xem Chi Tiết
                                             </a>
-                                            <a class="btn btn-sm btn-success" href="{{ url_for('thongke.export_lop', ma_lop_hoc=lop.MALOPHOC) }}">
-                                                <i class="fas fa-file-excel me-1"></i>Xuất Excel
+                                            <a class="btn btn-sm btn-success"
+                                                href="{{ url_for('thongke.export_lop', id_gv_mh_lh=lop.ID_GV_MH_LH) }}">
+                                                <i class="fa fa-file-excel"></i> Xuất Excel
+                                                </a>
+
+                                            <a class="btn btn-sm btn-danger"
+                                                href="{{ url_for('thongke.xoa_lop_hoc', id_gv_mh_lh=lop.ID_GV_MH_LH) }}"
+                                                onclick="return confirm('Bạn có chắc muốn xóa lớp {{ lop.TENLOPHOC }} - {{ lop.TENMH }} không?');">
+                                                <i class="fa fa-trash"></i> Xóa lớp
                                             </a>
+
                                         </td>
                                     </tr>
                                     {% else %}

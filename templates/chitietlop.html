@@ -8,6 +8,18 @@
     <style>
         body { font-family: 'Arial', sans-serif; margin: 0; padding: 0; background-color: #f4f6f9; color: #333; }
         .container { display: flex; min-height: 100vh; }
+        .sidebar-header { 
+            padding: 0 20px 20px; 
+            border-bottom: 1px solid #eee; 
+            text-align: center; 
+        }
+      
+        .sidebar-logo { 
+            width: 40px; 
+            height: 40px; 
+            border-radius: 8px; 
+            margin-bottom: 10px; 
+        }
         .sidebar { width: 250px; background-color: #ffffff; box-shadow: 2px 0 5px rgba(0,0,0,0.05); padding: 20px 0; flex-shrink: 0; }
         .sidebar-header { padding: 0 20px 20px; border-bottom: 1px solid #eee; }
         .sidebar-logo { width: 40px; height: 40px; border-radius: 8px; margin-bottom: 10px; }
@@ -16,6 +28,22 @@
         .sidebar-nav li a { display: flex; align-items: center; padding: 12px 20px; color: #555; text-decoration: none; font-size: 15px; transition: background-color 0.2s; }
         .sidebar-nav li a:hover, .sidebar-nav li.active a { background-color: #e8f0fe; color: #1a73e8; border-right: 3px solid #1a73e8; }
         .sidebar-nav li i { margin-right: 10px; width: 20px; text-align: center; }
+         .group-info, .user-info { 
+            padding: 20px; 
+            margin-top: 20px; 
+            border-top: 1px solid #eee; 
+            font-size: 14px; 
+        }
+        .user-info { margin-top: auto; }
+        .group-info p, .user-info p { color: #7f8c8d; margin-bottom: 10px; }
+        
+        .group-item, .user-name { 
+            font-weight: bold; 
+            background-color: #f0f3f6; 
+            padding: 10px; 
+            border-radius: 6px; 
+            color: #333; 
+        }
         .group-info { padding: 20px; margin-top: 20px; border-top: 1px solid #eee; font-size: 14px; }
         .group-item { font-weight: bold; background-color: #f0f3f6; padding: 10px; border-radius: 6px; color: #333; }
         .main-content { flex-grow: 1; padding: 30px; }
@@ -46,28 +74,25 @@
 <div class="container">
     <aside class="sidebar">
         <div class="sidebar-header">
-            <img src="{{ url_for('static', filename='logo.jpg') }}" alt="Logo" class="sidebar-logo" onerror="this.style.display='none'">
-            <p class="class-title">Trang Danh Sách Lớp</p>
+            <img src="{{ url_for('static', filename='img/logo/logo (2)..png') }}" alt="Logo" class="sidebar-logo" onerror="this.style.display='none'">
+                <div class="class-info">
+                    <p class="class-title">Trang Danh Sách Sinh Viên</p>
+                    <p class="class-code">Hệ thống Điểm danh</p>
+                </div>
         </div>
         <nav class="sidebar-nav">
             <ul>
                 <li><a href="{{ url_for('index') }}"><i class="fas fa-home"></i> Trang chủ </a></li>
-                    <li><a href="{{ url_for('lichday.show_schedule') }}"><i class="fas fa-calendar-alt"></i> Lịch dạy</a></li>
-                    <li><a href="{{ url_for('diemdanh.diemdanh') }}"><i class="fas fa-list-ul"></i> Điểm danh</a></li>
-                    <li><a href="{{ url_for('profile.show_profile') }}"><i class="fas fa-user-cog"></i> Tài khoản</a></li>
-                    <li class="active"><a href="{{ url_for('thong_ke_page') }}"><i class="fas fa-chart-bar"></i> Quản lý sinh viên</a></li>
+                <li><a href="{{ url_for('lichday.show_schedule') }}"><i class="fas fa-calendar-alt"></i> Lịch dạy</a></li>
+                <li><a href="{{ url_for('diemdanh.diemdanh') }}"><i class="fas fa-list-ul"></i> Điểm danh</a></li>
+                <li><a href="{{ url_for('profile.show_profile') }}"><i class="fas fa-user-cog"></i> Tài khoản</a></li>
+                <li class="active"><a href="{{ url_for('thong_ke_page') }}"><i class="fas fa-chart-bar"></i> Quản lý sinh viên</a></li>
             </ul>
         </nav>
         <div class="group-info">
             <p>Giảng viên</p>
             <div class="group-item">
-                <span>
-                    {% if gv_dang_nhap %}
-                        {{ gv_dang_nhap.HOTENGV }}
-                    {% else %}
-                        Chưa đăng nhập
-                    {% endif %}
-                </span>
+                <span>{{ session.HOTENGV or "Chưa đăng nhập" }}</span>
             </div>
         </div>
     </aside>
@@ -78,13 +103,15 @@
         <div class="toolbar">
             <a href="{{ url_for('thongke.thong_ke') }}" class="btn btn-back"><i class="fas fa-arrow-left"></i> Quay lại</a>
             <button id="addStudentBtn" class="btn btn-add"><i class="fas fa-plus"></i> Thêm Sinh Viên</button>
-            <a href="{{ url_for('thongke.export_lop', ma_lop_hoc=ma_lop_hoc) }}" class="btn btn-export"><i class="fas fa-file-excel"></i> Xuất Excel</a>
+            <a href="{{ url_for('thongke.export_lop', id_gv_mh_lh=lop_info.ID_GV_MH_LH) }}" class="btn btn-export">
+                <i class="fas fa-file-excel"></i> Xuất Excel
+            </a>
         </div>
-        
+
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}
                 {% for category, message in messages %}
-                <div class="alert alert-{{ category }}">{{ message }}</div>
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
                 {% endfor %}
             {% endif %}
         {% endwith %}
@@ -100,28 +127,29 @@
                 </tr>
             </thead>
             <tbody>
-            {% for student in students %}
-            <tr>
-                <td>{{ student.MASV }}</td>
-                <td>{{ student.HOTENSV }}</td>
-                <td>{{ student.NGAYSINH.strftime('%d/%m/%Y') if student.NGAYSINH else '' }}</td>
-                <td>{{ student.GIOITINH or '' }}</td>
-                <td>
-                    <a class="btn-sm-edit edit-btn" data-masv="{{ student.MASV }}"><i class="fas fa-edit"></i> Sửa</a>
-                    <a href="{{ url_for('thongke.xoa_sinh_vien_khoi_lop', id_gv_mh_lh=lop_info.ID_GV_MH_LH, masv=student.MASV) }}" 
-                       class="btn-sm-delete" onclick="return confirm('Bạn có chắc chắn muốn xóa sinh viên này khỏi lớp học phần không?');">
-                       <i class="fas fa-trash"></i> Xóa
-                    </a>
-                </td>
-            </tr>
-            {% else %}
-            <tr><td colspan="5" style="text-align: center;">Không có sinh viên nào trong lớp này.</td></tr>
-            {% endfor %}
+                {% for student in students %}
+                <tr>
+                    <td>{{ student.MASV }}</td>
+                    <td>{{ student.HOTENSV }}</td>
+                    <td>{{ student.NGAYSINH.strftime('%d/%m/%Y') if student.NGAYSINH else '' }}</td>
+                    <td>{{ student.GIOITINH or '' }}</td>
+                    <td>
+                        <a class="btn-sm-edit edit-btn" data-masv="{{ student.MASV }}"><i class="fas fa-edit"></i> Sửa</a>
+                        <a href="{{ url_for('thongke.xoa_sinh_vien_khoi_lop', id_gv_mh_lh=lop_info.ID_GV_MH_LH, masv=student.MASV) }}"
+                           class="btn-sm-delete" onclick="return confirm('Bạn có chắc chắn muốn xóa sinh viên này khỏi lớp học phần không?');">
+                           <i class="fas fa-trash"></i> Xóa
+                        </a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5" style="text-align: center;">Không có sinh viên nào trong lớp này.</td></tr>
+                {% endfor %}
             </tbody>
         </table>
     </main>
 </div>
 
+<!-- Modal thêm sinh viên -->
 <div id="addStudentModal" class="modal">
     <div class="modal-content">
         <span class="close">&times;</span>
@@ -151,6 +179,7 @@
     </div>
 </div>
 
+<!-- Modal sửa sinh viên -->
 <div id="editStudentModal" class="modal">
     <div class="modal-content">
         <span class="close-edit">&times;</span>
@@ -181,47 +210,42 @@
 </div>
 
 <script>
-    // JS cho modal Thêm
-    var addModal = document.getElementById("addStudentModal");
-    var addBtn = document.getElementById("addStudentBtn");
-    var addSpan = addModal.querySelector(".close");
-    if(addBtn) { addBtn.onclick = function() { addModal.style.display = "block"; } }
-    if(addSpan) { addSpan.onclick = function() { addModal.style.display = "none"; } }
+    // Modal thêm sinh viên
+    const addModal = document.getElementById("addStudentModal");
+    const addBtn = document.getElementById("addStudentBtn");
+    const addClose = addModal.querySelector(".close");
+    if(addBtn) addBtn.onclick = () => addModal.style.display = "block";
+    if(addClose) addClose.onclick = () => addModal.style.display = "none";
 
-    // JS cho modal Sửa
-    var editModal = document.getElementById("editStudentModal");
-    var editSpan = editModal.querySelector(".close-edit");
-    
-    document.querySelectorAll('.edit-btn').forEach(button => {
-        button.addEventListener('click', function() {
-            const masv = this.getAttribute('data-masv');
+    // Modal sửa sinh viên
+    const editModal = document.getElementById("editStudentModal");
+    const editClose = editModal.querySelector(".close-edit");
+
+    document.querySelectorAll('.edit-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const masv = this.dataset.masv;
             fetch(`/api/get-student-info/${masv}`)
-                .then(response => response.json())
+                .then(res => res.json())
                 .then(data => {
                     if (data.success) {
-                        const student = data.student;
-                        document.getElementById('edit_masv').value = student.MASV;
-                        document.getElementById('edit_hotensv').value = student.HOTENSV;
-                        document.getElementById('edit_ngaysinh').value = student.NGAYSINH ? student.NGAYSINH.split('T')[0] : '';
-                        document.getElementById('edit_gioitinh').value = student.GIOITINH;
-
+                        const sv = data.student;
+                        document.getElementById('edit_masv').value = sv.MASV;
+                        document.getElementById('edit_hotensv').value = sv.HOTENSV;
+                        document.getElementById('edit_ngaysinh').value = sv.NGAYSINH ? sv.NGAYSINH.split('T')[0] : '';
+                        document.getElementById('edit_gioitinh').value = sv.GIOITINH;
                         const form = document.getElementById('editStudentForm');
                         form.action = `/sua-sinh-vien/{{ lop_info.ID_GV_MH_LH }}/${masv}`;
-                        
                         editModal.style.display = 'block';
-                    } else {
-                        alert('Lỗi: ' + data.message);
-                    }
+                    } else alert(data.message);
                 });
         });
     });
 
-    if(editSpan) { editSpan.onclick = function() { editModal.style.display = "none"; } }
-    window.onclick = function(event) {
-        if (event.target == addModal) { addModal.style.display = "none"; }
-        if (event.target == editModal) { editModal.style.display = "none"; }
+    if(editClose) editClose.onclick = () => editModal.style.display = "none";
+    window.onclick = e => {
+        if (e.target == addModal) addModal.style.display = "none";
+        if (e.target == editModal) editModal.style.display = "none";
     }
 </script>
-
 </body>
 </html>

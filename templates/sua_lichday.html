@@ -179,6 +179,11 @@
                         <a href="{{ url_for('lichday.show_schedule') }}" class="btn btn-secondary" style="float: left;">
                             <i class="fas fa-times"></i> Hủy
                         </a>
+
+                         <button type="button" id="delete-schedule-btn" class="btn btn-secondary" style="margin-right: 10px;">
+                            <i class="fas fa-trash-alt"></i> Xóa buổi học
+                        </button>
+
                         <button type="submit" class="btn btn-primary">
                             <i class="fas fa-save"></i> Lưu thay đổi
                         </button>
@@ -189,4 +194,35 @@
         </main>
     </div>
 </body>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const deleteBtn = document.getElementById('delete-schedule-btn');
+
+    if (deleteBtn) {
+        deleteBtn.addEventListener('click', async function () {
+            const confirmDelete = confirm("Bạn có chắc chắn muốn xóa buổi học này không?");
+            if (!confirmDelete) return;
+
+            try {
+                const response = await fetch('{{ url_for("lichday.delete_schedule") }}', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ madiemdanh: "{{ buoihoc.MADIEMDANH }}" })
+                });
+
+                const data = await response.json();
+                alert(data.message);
+
+                if (data.success) {
+                    window.location.href = "{{ url_for('lichday.show_schedule') }}";
+                }
+            } catch (error) {
+                console.error(error);
+                alert("Đã xảy ra lỗi khi xóa buổi học.");
+            }
+        });
+    }
+});
+</script>
 </html>

@@ -4,7 +4,7 @@ from diemdanh import diemdanh_bp
 from thongke import thongke_bp
 from lichday import lichday_bp
 from import_sv import import_bp
-from soghi import soghi_bp  # ✅ BƯỚC 1: IMPORT BLUEPRINT MỚI
+from soghi import soghi_bp  
 from db.conn import get_connection
 from profile import profile_bp
 # Khởi tạo ứng dụng Flask
@@ -89,7 +89,7 @@ def import_sv_page():
     if 'MAGV' not in session: return redirect(url_for('index'))
     return redirect(url_for('import_sv.import_sinh_vien'))
 
-# ✅ BƯỚC 3: TẠO ROUTE TIỆN ÍCH CHO TRANG SỔ GHI
+# TẠO ROUTE TIỆN ÍCH CHO TRANG SỔ GHI
 @app.route('/so-ghi')
 def so_ghi_page():
     if 'MAGV' not in session: return redirect(url_for('index'))
